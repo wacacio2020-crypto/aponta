@@ -941,6 +941,50 @@
     }
     .sort-select:focus { border-color: var(--primary); }
 
+    /* Arrastar para reorganizar (mouse e toque, via pointer) */
+    .note-card {
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pan-y;
+    }
+    .drag-handle {
+      cursor: grab;
+      touch-action: none;
+      color: var(--text-muted);
+      font-size: 15px;
+      line-height: 1;
+      padding: 6px 5px;
+      margin: -6px -2px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .drag-handle:active { cursor: grabbing; }
+    .note-card.dragging-card {
+      opacity: 0.42;
+      transform: scale(0.97);
+      border-style: dashed;
+      border-color: var(--primary);
+    }
+    .note-card.drag-target-top {
+      margin-top: 10px;
+      border-top: 3px solid var(--primary);
+      box-shadow: 0 -4px 0 rgba(30, 126, 78, 0.22);
+    }
+    .note-card.drag-target-bottom {
+      margin-bottom: 10px;
+      border-bottom: 3px solid var(--primary);
+      box-shadow: 0 4px 0 rgba(30, 126, 78, 0.22);
+    }
+    .drag-preview {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0.92;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+      transform: rotate(-1deg);
+      margin: 0 !important;
+    }
+
     /* Botão de tema no cabeçalho da barra lateral */
     .theme-toggle-btn {
       background: rgba(255, 255, 255, 0.08);
@@ -1131,10 +1175,11 @@
       <div class="panel-title-row">
         <h2 id="current-view-title">Todas as Notas</h2>
         <div style="display:flex; align-items:center; gap:6px;">
-          <select id="sort-notes-select" class="sort-select" onchange="renderNotesList()" title="Ordenar notas">
+          <select id="sort-notes-select" class="sort-select" onchange="onSortChange()" title="Ordenar notas (arraste uma nota para usar a ordem manual)">
             <option value="updated">Recentes</option>
             <option value="alpha">A–Z</option>
             <option value="oldest">Mais antigas</option>
+            <option value="manual">Manual (arrastar)</option>
           </select>
           <span class="notes-count-label" id="visible-notes-count">0 notas</span>
         </div>
@@ -1385,6 +1430,10 @@
     let metaUnsub = null;
     let currentViewerBlobUrl = null;
     let waitingServiceWorker = null;
+    let draggedNoteId = null;
+    let pointerDrag = null;
+    let lastDragEndAt = 0;
+    window._currentVisibleNoteIds = [];
 
     const DRIVE_INLINE_LIMIT = 100 * 1024;
     const DRIVE_CACHE_NAME = 'aponta-drive-cache-v1';
@@ -1420,6 +1469,9 @@
     function startApp() {
       if (appStarted) return;
       appStarted = true;
+      const savedSort = localStorage.getItem('aponta_sort');
+      const sortSelect = document.getElementById('sort-notes-select');
+      if (sortSelect && ['updated', 'alpha', 'oldest', 'manual'].includes(savedSort)) sortSelect.value = savedSort;
       updateCloudStatus();
       updateDriveStatus();
       initCloud();
@@ -1680,6 +1732,8 @@
         pinned: false,
         trashed: false,
         attachments: [],
+        order: nextTopOrder(),
+        orderUpdatedAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
       notes.unshift(newNote);
@@ -1876,6 +1930,7 @@
         `${filtered.length} ${filtered.length === 1 ? 'nota' : 'notas'}`;
 
       if (!filtered.length) {
+        window._currentVisibleNoteIds = [];
         listEl.innerHTML = `<div class="empty-state">${filterMode === 'trash' ? 'A lixeira está vazia.' : 'Nenhuma nota encontrada por aqui.'}</div>`;
         return;
       }
@@ -1884,6 +1939,12 @@
       filtered.sort((a, b) => {
         if (!a.trashed && !b.trashed && Boolean(a.pinned) !== Boolean(b.pinned)) {
           return a.pinned ? -1 : 1;
+        }
+        if (sortMode === 'manual') {
+          const oa = (typeof a.order === 'number' && isFinite(a.order)) ? a.order : Infinity;
+          const ob = (typeof b.order === 'number' && isFinite(b.order)) ? b.order : Infinity;
+          if (oa !== ob) return oa - ob;
+          return new Date(b.updatedAt) - new Date(a.updatedAt);
         }
         if (sortMode === 'alpha') {
           return (a.title || 'Nota sem título').localeCompare(b.title || 'Nota sem título', 'pt-BR', { sensitivity: 'base' });
@@ -1894,11 +1955,27 @@
         return new Date(b.updatedAt) - new Date(a.updatedAt);
       });
 
+      window._currentVisibleNoteIds = filtered.map(n => n.id);
+
       filtered.forEach(note => {
         const atts = Array.isArray(note.attachments) ? note.attachments : [];
         const card = document.createElement('div');
         card.className = 'note-card' + (note.id === currentNoteId ? ' active' : '') + (note.trashed ? ' trashed' : '') + (note.pinned && !note.trashed ? ' pinned' : '');
-        card.onclick = () => loadNote(note.id);
+        card.dataset.noteId = note.id;
+        card.tabIndex = 0;
+        card.onclick = () => {
+          if (Date.now() - lastDragEndAt < 300) return; // clique logo apos arrastar nao abre de novo
+          loadNote(note.id);
+        };
+        if (!note.trashed) {
+          card.addEventListener('pointerdown', (e) => startCardPointerDrag(e, card, note.id));
+          card.addEventListener('keydown', (e) => {
+            if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+              e.preventDefault();
+              moveNoteByKeyboard(note.id, e.key === 'ArrowDown' ? 1 : -1);
+            }
+          });
+        }
 
         const snippet = (note.content || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() || 'Sem texto na nota...';
         const attBadge = atts.length ? ` • 📎 ${atts.length}` : '';
@@ -1909,6 +1986,7 @@
             ${note.trashed
               ? '<span style="font-size:12px;" title="Na lixeira">🗑️</span>'
               : `<div class="card-actions">
+                  <span class="drag-handle" title="Arrastar para reorganizar">⠿</span>
                   <button class="pin-btn ${note.pinned ? 'pinned' : ''}" onclick="togglePin(event, '${note.id}')" title="${note.pinned ? 'Desafixar do topo' : 'Fixar no topo'}">📌</button>
                   <button class="star-btn ${note.starred ? 'starred' : ''}" onclick="toggleStar(event, '${note.id}')" title="Favoritar">★</button>
                 </div>`
@@ -1922,6 +2000,221 @@
         `;
         listEl.appendChild(card);
       });
+    }
+
+
+    /* ---------- Arrastar para reorganizar (mouse + toque) ---------- */
+    function onSortChange() {
+      const select = document.getElementById('sort-notes-select');
+      if (select) localStorage.setItem('aponta_sort', select.value);
+      renderNotesList();
+    }
+
+    function nextTopOrder() {
+      const orders = notes.filter(n => !n.trashed && typeof n.order === 'number' && isFinite(n.order)).map(n => n.order);
+      return orders.length ? Math.min(...orders) - 10 : 10;
+    }
+
+    function comparePinnedThenOrder(a, b) {
+      if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+      const oa = (typeof a.order === 'number' && isFinite(a.order)) ? a.order : Infinity;
+      const ob = (typeof b.order === 'number' && isFinite(b.order)) ? b.order : Infinity;
+      if (oa !== ob) return oa - ob;
+      return new Date(b.updatedAt) - new Date(a.updatedAt);
+    }
+
+    function switchToManualSortIfNeeded() {
+      const select = document.getElementById('sort-notes-select');
+      if (select && select.value !== 'manual') {
+        select.value = 'manual';
+        localStorage.setItem('aponta_sort', 'manual');
+      }
+    }
+
+    // Grava a sequencia visivel nova em `order` (sincroniza junto da nota).
+    // Notas fora do filtro/busca mantem a posicao relativa: elas ocupam os
+    // mesmos lugares de antes e as visiveis preenchem os lugares delas.
+    function applyVisibleNotesOrder(visibleIds) {
+      const visibleSet = new Set(visibleIds);
+      const all = notes.filter(n => !n.trashed).slice().sort(comparePinnedThenOrder);
+      const queue = [...visibleIds];
+      const fullIds = all.map(n => visibleSet.has(n.id) ? queue.shift() : n.id);
+      const now = new Date().toISOString();
+      fullIds.forEach((id, idx) => {
+        const note = notes.find(n => n.id === id);
+        if (!note) return;
+        const newOrder = (idx + 1) * 10;
+        if (note.order !== newOrder) {
+          note.order = newOrder;
+          note.orderUpdatedAt = now;
+          persistNote(note);
+        }
+      });
+      saveLocalNotes();
+      renderNotesList();
+    }
+
+    function moveNoteInVisibleList(sourceId, targetId, insertAfter) {
+      if (!sourceId || !targetId || sourceId === targetId) return;
+      const source = notes.find(n => n.id === sourceId);
+      const target = notes.find(n => n.id === targetId);
+      if (!source || !target || source.trashed || target.trashed) return;
+
+      const visibleIds = Array.isArray(window._currentVisibleNoteIds) ? [...window._currentVisibleNoteIds] : [];
+
+      // Fixadas continuam no topo: arrastar nao fixa nem desafixa sozinho.
+      // Se soltar do outro lado da fronteira, a nota para na borda do grupo dela.
+      if (Boolean(source.pinned) !== Boolean(target.pinned)) {
+        const groupIds = visibleIds.filter(id => {
+          const n = notes.find(x => x.id === id);
+          return n && id !== sourceId && Boolean(n.pinned) === Boolean(source.pinned);
+        });
+        if (!groupIds.length) return;
+        if (source.pinned) { targetId = groupIds[groupIds.length - 1]; insertAfter = true; }
+        else { targetId = groupIds[0]; insertAfter = false; }
+        if (targetId === sourceId) return;
+      }
+
+      const fromIdx = visibleIds.indexOf(sourceId);
+      if (fromIdx === -1) return;
+      visibleIds.splice(fromIdx, 1);
+      let insertIdx = visibleIds.indexOf(targetId);
+      if (insertIdx === -1) return;
+      if (insertAfter) insertIdx += 1;
+      visibleIds.splice(insertIdx, 0, sourceId);
+
+      const currentIds = Array.isArray(window._currentVisibleNoteIds) ? window._currentVisibleNoteIds : [];
+      if (visibleIds.join('|') === currentIds.join('|')) return; // soltou no mesmo lugar
+
+      switchToManualSortIfNeeded();
+      applyVisibleNotesOrder(visibleIds);
+    }
+
+    function moveNoteByKeyboard(id, direction) {
+      const visibleIds = Array.isArray(window._currentVisibleNoteIds) ? [...window._currentVisibleNoteIds] : [];
+      const idx = visibleIds.indexOf(id);
+      const swapIdx = idx + direction;
+      if (idx === -1 || swapIdx < 0 || swapIdx >= visibleIds.length) return;
+      moveNoteInVisibleList(id, visibleIds[swapIdx], direction > 0);
+      const card = document.querySelector(`.note-card[data-note-id="${id}"]`);
+      if (card) card.focus();
+    }
+
+    function clearAllNoteDragIndicators() {
+      document.querySelectorAll('.note-card').forEach(el => {
+        el.classList.remove('dragging-card', 'drag-target-top', 'drag-target-bottom');
+      });
+    }
+
+    function startCardPointerDrag(e, card, noteId) {
+      if (e.button !== undefined && e.button > 0) return;
+      if (e.target.closest('button')) return;
+      const isHandle = Boolean(e.target.closest('.drag-handle'));
+      // No toque, so a alca arrasta; o resto do cartao rola a lista normalmente.
+      if (e.pointerType === 'touch' && !isHandle) return;
+      const rect = card.getBoundingClientRect();
+      pointerDrag = {
+        id: noteId,
+        card,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        offsetY: e.clientY - rect.top,
+        active: false,
+        targetId: null,
+        insertAfter: false,
+        preview: null
+      };
+      window.addEventListener('pointermove', onCardPointerMove, { passive: false });
+      window.addEventListener('pointerup', onCardPointerUp, { once: true });
+      window.addEventListener('pointercancel', onCardPointerCancel, { once: true });
+    }
+
+    function onCardPointerMove(e) {
+      if (!pointerDrag || e.pointerId !== pointerDrag.pointerId) return;
+      if (!pointerDrag.active) {
+        const dist = Math.hypot(e.clientX - pointerDrag.startX, e.clientY - pointerDrag.startY);
+        if (dist < 7) return;
+        pointerDrag.active = true;
+        draggedNoteId = pointerDrag.id;
+        const card = pointerDrag.card;
+        const rect = card.getBoundingClientRect();
+        const preview = card.cloneNode(true);
+        preview.classList.add('drag-preview');
+        preview.classList.remove('active', 'dragging-card', 'drag-target-top', 'drag-target-bottom');
+        preview.style.left = rect.left + 'px';
+        preview.style.width = rect.width + 'px';
+        preview.style.top = (e.clientY - pointerDrag.offsetY) + 'px';
+        document.body.appendChild(preview);
+        pointerDrag.preview = preview;
+        card.classList.add('dragging-card');
+      }
+      e.preventDefault();
+
+      if (pointerDrag.preview) {
+        pointerDrag.preview.style.top = (e.clientY - pointerDrag.offsetY) + 'px';
+      }
+
+      // Rola a lista sozinha perto das bordas
+      const listEl = document.getElementById('notes-list');
+      if (listEl) {
+        const listRect = listEl.getBoundingClientRect();
+        if (e.clientY < listRect.top + 44) listEl.scrollTop -= 14;
+        else if (e.clientY > listRect.bottom - 44) listEl.scrollTop += 14;
+      }
+
+      // Previa em tempo real: linha indicadora no alvo (metade de cima/baixo)
+      const cards = Array.from(document.querySelectorAll('.note-card[data-note-id]'))
+        .filter(el => el.dataset.noteId !== pointerDrag.id && !el.classList.contains('trashed'));
+      let target = null;
+      let insertAfter = false;
+      for (const el of cards) {
+        const r = el.getBoundingClientRect();
+        if (e.clientY < r.top) { target = el; insertAfter = false; break; }
+        if (e.clientY <= r.bottom) {
+          target = el;
+          insertAfter = (e.clientY - r.top) >= r.height / 2;
+          break;
+        }
+        target = el;
+        insertAfter = true;
+      }
+      document.querySelectorAll('.note-card.drag-target-top, .note-card.drag-target-bottom').forEach(el => {
+        if (el !== target) el.classList.remove('drag-target-top', 'drag-target-bottom');
+      });
+      if (target) {
+        target.classList.toggle('drag-target-top', !insertAfter);
+        target.classList.toggle('drag-target-bottom', insertAfter);
+        pointerDrag.targetId = target.dataset.noteId;
+        pointerDrag.insertAfter = insertAfter;
+      } else {
+        pointerDrag.targetId = null;
+      }
+    }
+
+    function endCardPointerDrag(applyDrop) {
+      if (!pointerDrag) return;
+      const drag = pointerDrag;
+      pointerDrag = null;
+      draggedNoteId = null;
+      window.removeEventListener('pointermove', onCardPointerMove);
+      if (drag.preview) drag.preview.remove();
+      clearAllNoteDragIndicators();
+      if (drag.active) {
+        lastDragEndAt = Date.now();
+        if (applyDrop && drag.targetId) {
+          moveNoteInVisibleList(drag.id, drag.targetId, drag.insertAfter);
+        }
+      }
+    }
+
+    function onCardPointerUp(e) {
+      if (pointerDrag && e.pointerId !== pointerDrag.pointerId) return;
+      endCardPointerDrag(true);
+    }
+
+    function onCardPointerCancel() {
+      endCardPointerDrag(false);
     }
 
     function updateCounts() {
@@ -1984,6 +2277,8 @@
         pinned: false,
         trashed: false,
         attachments: Array.isArray(orig.attachments) ? orig.attachments.map(a => ({ ...a })) : [],
+        order: nextTopOrder(),
+        orderUpdatedAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
       notes.unshift(copy);
@@ -2974,9 +3269,21 @@
             } else {
               const idx = notes.findIndex(n => n.id === remote.id);
               if (idx === -1) notes.unshift(remote);
-              else if (new Date(remote.updatedAt) > new Date(notes[idx].updatedAt)) {
-                notes[idx] = remote;
-                if (currentNoteId === remote.id && appUnlocked) loadNote(remote.id);
+              else {
+                const local = notes[idx];
+                if (new Date(remote.updatedAt) > new Date(local.updatedAt)) {
+                  // Conteudo da nuvem mais novo, mas ordem local mais nova fica.
+                  if (new Date(local.orderUpdatedAt || 0) > new Date(remote.orderUpdatedAt || 0)) {
+                    remote.order = local.order;
+                    remote.orderUpdatedAt = local.orderUpdatedAt;
+                  }
+                  notes[idx] = remote;
+                  if (currentNoteId === remote.id && appUnlocked) loadNote(remote.id);
+                } else if (new Date(remote.orderUpdatedAt || 0) > new Date(local.orderUpdatedAt || 0)) {
+                  // So a ordem mudou em outro aparelho: aplica sem mexer no conteudo.
+                  local.order = remote.order;
+                  local.orderUpdatedAt = remote.orderUpdatedAt;
+                }
               }
             }
           });
