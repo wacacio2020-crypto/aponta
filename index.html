@@ -251,6 +251,19 @@
       border-radius: 999px;
     }
 
+    .account-card { margin-top:12px; padding:11px; border:1px solid rgba(255,255,255,0.12); border-radius:12px; background:rgba(255,255,255,0.06); }
+    .account-row { display:flex; align-items:center; gap:10px; min-width:0; }
+    .account-avatar { width:40px; height:40px; border-radius:50%; flex-shrink:0; display:grid; place-items:center; overflow:hidden; background:#1E7E4E; color:#fff; font-weight:700; font-size:16px; }
+    .account-avatar img { width:100%; height:100%; object-fit:cover; display:block; }
+    .account-meta { min-width:0; flex:1; }
+    .account-name { font-size:13.5px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .account-email { font-size:11.5px; color:#B8C7BE; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .account-sync { font-size:11.5px; color:#8EF0BE; margin-top:2px; }
+    .account-actions { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:10px; }
+    .account-actions .btn { padding:8px 6px; font-size:12px; }
+    .drive-seal { color:#1D4ED8; font-weight:700; }
+    .inline-seal { color:var(--primary); font-weight:700; }
+
     .sidebar-footer {
       margin-top: 12px;
       padding-top: 12px;
@@ -849,9 +862,24 @@
 
     <ul class="nav-list" id="notebook-list"></ul>
 
+    <div class="account-card" id="account-card" aria-label="Conta Google e sincronização">
+      <div class="account-row">
+        <div class="account-avatar" id="account-avatar"><span id="account-initial">G</span></div>
+        <div class="account-meta">
+          <div class="account-name" id="account-name">Google não conectado</div>
+          <div class="account-email" id="account-email">Toque em conectar para sincronizar</div>
+          <div class="account-sync" id="account-sync-status">● Somente neste aparelho</div>
+        </div>
+      </div>
+      <div class="account-actions">
+        <button class="btn" id="account-connect-btn" onclick="connectGoogleFromSidebar()">☁️ Conectar Google</button>
+        <button class="btn btn-ghost" id="account-sync-btn" onclick="forceSyncNow()">🔄 Sincronizar agora</button>
+      </div>
+    </div>
+
     <div class="sidebar-footer">
-      <button class="btn btn-ghost" onclick="openModal('cloud-modal')" title="Sincronização na nuvem">☁️ Nuvem</button>
-      <button class="btn btn-ghost" onclick="openModal('drive-modal')" title="Google Drive API (400 GB)">📁 Drive API</button>
+      <button class="btn btn-ghost" onclick="openModal('cloud-modal')" title="Configurar a sincronização no Google">☁️ Nuvem</button>
+      <button class="btn btn-ghost" onclick="openModal('drive-modal')" title="Google Drive para anexos grandes e backup">📁 Drive</button>
       <button class="btn btn-ghost" onclick="openModal('security-modal')" title="PIN, Biometria e Inatividade">🔐 Cofre</button>
       <button class="btn btn-ghost" onclick="exportBackup()" title="Baixar backup JSON">💾 Backup</button>
       <button class="btn btn-ghost full-span" onclick="lockNow()" title="Bloquear agora">🔒 Bloquear agora</button>
@@ -890,13 +918,13 @@
       <button class="tool-btn" onclick="insertTodo()" title="Checklist">☑ Tarefa</button>
       <button class="tool-btn" onclick="execCmd('formatBlock', 'blockquote')" title="Citação">❝ Citar</button>
       <div class="tool-divider"></div>
-      <button class="tool-btn tool-btn-drive" onclick="triggerDriveUpload()" title="Enviar áudio, vídeo, PDF ou arquivo grande para o Google Drive">📎 Anexar (Drive)</button>
+      <button class="tool-btn tool-btn-drive" onclick="triggerDriveUpload()" title="Anexar arquivo: até 100 KB fica na nota; maior vai para o seu Google Drive">📎 Anexar</button>
       <button class="tool-btn" onclick="openModal('link-media-modal')" title="Vincular arquivo já existente no Google Drive ou URL">🔗 Link Mídia/Drive</button>
       <input type="file" id="drive-file-input" style="display:none;" multiple onchange="handleDriveFileSelect(event)">
 
       <div class="toolbar-right">
         <button class="tool-btn" id="quick-lock-btn" onclick="lockNow('Bloqueado manualmente. Digite seu PIN para voltar.')" title="Bloquear agora">🔒 Bloquear</button>
-        <button class="tool-btn" onclick="forceSyncNow()" title="Sincronizar agora com a nuvem">🔄 Sincronizar</button>
+        <button class="tool-btn" onclick="forceSyncNow()" title="Sincronizar agora com a nuvem">🔄 Sincronizar agora</button>
         <span class="sync-pill" id="sync-status">● Local</span>
         <button class="btn btn-danger-soft" onclick="deleteCurrentNote()" title="Excluir nota">🗑️ Excluir</button>
       </div>
@@ -941,7 +969,7 @@
 
     <div class="editor-statusbar">
       <span id="word-count">0 palavras • 0 caracteres</span>
-      <span id="statusbar-security-info">Aponta • Drive 400 GB + Nuvem Integrada</span>
+      <span id="statusbar-security-info">Aponta • Google Drive + sincronização</span>
     </div>
   </main>
 
@@ -975,16 +1003,20 @@
     </div>
   </div>
 
-  <!-- Modal Google Drive API -->
+  <!-- Modal Google Drive -->
   <div class="modal" id="drive-modal">
     <div class="modal-box">
-      <h3>📁 Google Drive API (Anexos Grandes)</h3>
-      <p>Informe o <strong>Client ID OAuth 2.0</strong> do seu projeto no Google Cloud Console com a <strong>Google Drive API</strong> ativada para enviar vídeos, áudios e PDFs direto para a pasta <em>Aponta - Anexos</em> no seu Drive.</p>
+      <h3>📁 Google Drive do Aponta</h3>
+      <p>Arquivos <strong>maiores que 100 KB</strong> vão para a pasta <strong>Aponta</strong> do seu Google Drive, sem link público. A nota guarda só a referência e mostra o selo <strong>☁️ No seu Drive</strong>. Arquivos até 100 KB ficam na própria nota.</p>
+      <p id="drive-account-status" style="margin-top:8px; font-weight:600;">Drive: aguardando configuração</p>
       <label>Google OAuth Client ID:</label>
       <input type="text" id="google-client-id-input" placeholder="123456789-xxxx.apps.googleusercontent.com">
+      <p style="margin-top:8px;">O Client ID vem do seu projeto no Google Cloud, com a Google Drive API ativada. O passo a passo está no arquivo <strong>FIREBASE_SETUP.md</strong>. Sem ele, anexo grande não sai deste aparelho.</p>
       <div class="modal-actions">
-        <button class="btn btn-light" onclick="closeModal('drive-modal')">Cancelar</button>
-        <button class="btn" onclick="saveGoogleDriveConfig()">Salvar Client ID</button>
+        <button class="btn btn-light" onclick="closeModal('drive-modal')">Fechar</button>
+        <button class="btn btn-light" onclick="saveGoogleDriveConfig()">Salvar Client ID</button>
+        <button class="btn btn-light" onclick="testDriveNow()">🩺 Testar o Drive agora</button>
+        <button class="btn" onclick="backupToDrive()">☁️ Backup no Drive</button>
       </div>
     </div>
   </div>
@@ -994,6 +1026,14 @@
     <div class="modal-box">
       <h3>☁️ Sincronização em Nuvem</h3>
       <p>Conecte seu projeto gratuito do <strong>Firebase</strong> para sincronizar. O Google fica só aqui dentro, depois de desbloquear, e só a sua conta pode sincronizar. Sem conectar, nada sai deste aparelho.</p>
+      <div class="account-row" style="margin-top:12px;">
+        <div class="account-avatar" id="cloud-account-avatar"><span id="cloud-account-initial">G</span></div>
+        <div class="account-meta">
+          <div class="account-name" id="cloud-account-name" style="color:var(--text-main);">Google não conectado</div>
+          <div class="account-email" id="cloud-account-email" style="color:var(--text-secondary);">Nenhuma conta conectada</div>
+          <div class="account-sync" id="cloud-sync-status" style="color:var(--primary);">● Somente neste aparelho</div>
+        </div>
+      </div>
       <p id="cloud-account-status" style="margin-top:8px; font-weight:600;">Conta Google: não conectada</p>
       <label>Configuração Firebase (JSON):</label>
       <textarea id="firebase-config-input" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
@@ -1001,7 +1041,8 @@
         <button class="btn btn-light" onclick="closeModal('cloud-modal')">Fechar</button>
         <button class="btn btn-light" id="cloud-disconnect-btn" style="display:none;" onclick="disconnectGoogle()">Desconectar Google</button>
         <button class="btn" onclick="saveCloudConfig()">Salvar configuração</button>
-        <button class="btn" onclick="connectGoogle()">☁️ Conectar Google para sincronizar</button>
+        <button class="btn btn-light" onclick="forceSyncNow()">🔄 Sincronizar agora</button>
+        <button class="btn" id="cloud-connect-btn" onclick="connectGoogle()">☁️ Conectar Google para sincronizar</button>
       </div>
     </div>
   </div>
@@ -1051,7 +1092,7 @@
       {
         id: '1',
         title: 'Bem-vindo ao Aponta!',
-        content: '<p>Seu espaço organizado para ideias, áudios, vídeos, PDFs e documentos vinculados ao seu Google Drive.</p><div class="todo-row"><input type="checkbox"><span>Configurar Client ID do Google Drive API em 📁 Drive API</span></div><div class="todo-row"><input type="checkbox"><span>Conectar sincronização na nuvem em ☁️ Nuvem</span></div>',
+        content: '<p>Seu espaço organizado para ideias, áudios, vídeos, PDFs e documentos vinculados ao seu Google Drive.</p><div class="todo-row"><input type="checkbox"><span>Conectar o Google na barra lateral para sincronizar</span></div><div class="todo-row"><input type="checkbox"><span>Anexar arquivo grande: ele vai para a pasta Aponta do seu Drive</span></div>',
         notebook: 'Pessoal',
         tags: '#boas-vindas #aponta',
         starred: true,
@@ -1068,6 +1109,18 @@
     let cloudUser = null;
     let notesUnsub = null;
     let googleAccessToken = null;
+    let driveFolderId = null;
+    let driveAccountEmail = '';
+    let syncPendingWrites = 0;
+    let lastSyncAt = null;
+    let syncStateText = '● Somente neste aparelho';
+    let authListenerReady = false;
+    let metaUnsub = null;
+    let currentViewerBlobUrl = null;
+    const DRIVE_INLINE_LIMIT = 100 * 1024;
+    const DRIVE_CACHE_NAME = 'aponta-drive-cache-v1';
+    const DRIVE_CACHE_FILE_LIMIT = 25 * 1024 * 1024;
+    const DRIVE_CACHE_TOTAL_LIMIT = 50 * 1024 * 1024;
     let appUnlocked = false;
     let appStarted = false;
     let lockMode = 'unlock'; // unlock | create | confirm | reset | reset-confirm
@@ -1087,6 +1140,8 @@
     function startApp() {
       if (appStarted) return;
       appStarted = true;
+      updateCloudStatus();
+      updateDriveStatus();
       initCloud();
       renderNotebooks();
       renderNotesList();
@@ -1127,6 +1182,7 @@
       if (!notebooks.includes(name)) {
         notebooks.push(name);
         localStorage.setItem('aponta_notebooks', JSON.stringify(notebooks));
+        if (db && cloudUser) db.collection('users').doc(cloudUser.uid).collection('meta').doc('app').set({ notebooks }, { merge: true }).catch(err => cloudError('guardar o caderno na nuvem', err));
       }
       input.value = '';
       closeModal('notebook-modal');
@@ -1236,7 +1292,10 @@
       const deletedId = currentNoteId;
       notes = notes.filter(n => n.id !== deletedId);
       localStorage.setItem('aponta_notes', JSON.stringify(notes));
-      if (userNotesRef()) userNotesRef().doc(deletedId).delete().catch(err => cloudError('excluir a nota na nuvem', err));
+      if (userNotesRef()) {
+        setSyncStatus('⏳ Pendente — sincronizando…');
+        userNotesRef().doc(deletedId).delete().then(markSyncedNow).catch(err => cloudError('excluir a nota na nuvem', err));
+      }
 
       currentNoteId = notes[0]?.id || null;
       renderNotebooks();
@@ -1319,180 +1378,279 @@
         `${words} ${words === 1 ? 'palavra' : 'palavras'} • ${chars} ${chars === 1 ? 'caractere' : 'caracteres'}`;
     }
 
-    function saveGoogleDriveConfig() {
-      const clientId = document.getElementById('google-client-id-input').value.trim();
-      if (clientId) localStorage.setItem('aponta_google_client_id', clientId);
-      else localStorage.removeItem('aponta_google_client_id');
-      closeModal('drive-modal');
-      alert(clientId ? 'Client ID do Google Drive salvo!' : 'Client ID removido.');
+    function driveClientId() { return (localStorage.getItem('aponta_google_client_id') || '').trim(); }
+    function updateDriveStatus(text) {
+      const el = document.getElementById('drive-account-status');
+      if (!el) return;
+      el.textContent = text || (driveAccountEmail
+        ? 'Drive conectado: ' + driveAccountEmail + ' • pasta Aponta'
+        : (driveClientId() ? 'Drive: Client ID salvo. Toque em “Testar o Drive agora”.' : 'Drive: aguardando o Client ID'));
     }
-
-    function triggerDriveUpload() {
-      if (!currentNoteId) createNewNote();
-      const clientId = localStorage.getItem('aponta_google_client_id');
-      if (!clientId) {
-        alert('Configure primeiro o Client ID da Google Drive API clicando em "📁 Drive API" na barra lateral.');
-        openModal('drive-modal');
+    function saveGoogleDriveConfig() {
+      let clientId = document.getElementById('google-client-id-input').value.trim();
+      const match = clientId.match(/[\w-]+\.apps\.googleusercontent\.com/);
+      if (match) clientId = match[0];
+      if (clientId && !/\.apps\.googleusercontent\.com$/.test(clientId)) {
+        alert('Esse Client ID não parece certo: ele termina com .apps.googleusercontent.com. Confira o que você colou.');
         return;
       }
+      if (clientId) localStorage.setItem('aponta_google_client_id', clientId);
+      else { localStorage.removeItem('aponta_google_client_id'); googleAccessToken = null; driveFolderId = null; driveAccountEmail = ''; }
+      document.getElementById('google-client-id-input').value = clientId;
+      updateDriveStatus();
+      alert(clientId ? 'Client ID do Google Drive salvo! Agora toque em “🩺 Testar o Drive agora”.' : 'Client ID removido.');
+    }
+    function triggerDriveUpload() {
+      if (!currentNoteId) createNewNote();
       document.getElementById('drive-file-input').click();
     }
-
-    function getGoogleToken(clientId) {
+    function waitGoogleIdentity() {
       return new Promise((resolve, reject) => {
-        if (googleAccessToken) {
-          resolve(googleAccessToken);
-          return;
-        }
-        if (!window.google || !google.accounts || !google.accounts.oauth2) {
-          reject(new Error('Biblioteca Google Identity não carregada. Verifique sua conexão com a internet.'));
-          return;
-        }
+        let tries = 0;
+        const tick = () => {
+          if (window.google && google.accounts && google.accounts.oauth2) return resolve();
+          if (++tries > 50) return reject(new Error('A biblioteca do Google não carregou. Confira sua internet e tente de novo.'));
+          setTimeout(tick, 200);
+        };
+        tick();
+      });
+    }
+    async function getGoogleToken(clientId) {
+      if (googleAccessToken) return googleAccessToken;
+      if (!clientId) throw new Error('Configure primeiro o Client ID em 📁 Drive.');
+      await waitGoogleIdentity();
+      return new Promise((resolve, reject) => {
         const tokenClient = google.accounts.oauth2.initTokenClient({
           client_id: clientId,
-          scope: 'openid email https://www.googleapis.com/auth/drive.file',
+          scope: 'openid email profile https://www.googleapis.com/auth/drive.file',
+          hint: ALLOWED_EMAIL,
           callback: (response) => {
             if (response.error) {
-              reject(new Error(response.error));
+              reject(new Error(response.error === 'access_denied'
+                ? 'Você não autorizou o acesso ao Drive. Nada foi enviado.'
+                : 'O Google recusou a autorização (' + response.error + '). Confira o Client ID e a origem autorizada no Google Cloud.'));
             } else {
               googleAccessToken = response.access_token;
-              setTimeout(() => { googleAccessToken = null; }, 50 * 60 * 1000);
+              const ttl = Math.max(60, (response.expires_in || 3600) - 120) * 1000;
+              setTimeout(() => { googleAccessToken = null; }, ttl);
               resolve(googleAccessToken);
             }
+          },
+          error_callback: (err) => {
+            reject(new Error(err && err.type === 'popup_closed'
+              ? 'A janelinha do Google foi fechada. Nada foi enviado.'
+              : 'A janelinha do Google foi bloqueada ou não abriu. Permita janelas deste site e tente de novo.'));
           }
         });
-        tokenClient.requestAccessToken({ prompt: 'consent' });
+        tokenClient.requestAccessToken({ prompt: '' });
       });
     }
-
-    async function ensureApontaDriveFolder(token) {
-      const query = encodeURIComponent("name='Aponta - Anexos' and mimeType='application/vnd.google-apps.folder' and trashed=false");
-      const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${query}&fields=files(id,name)`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      const searchData = await searchRes.json();
-      if (searchData.files && searchData.files.length > 0) {
-        return searchData.files[0].id;
+    async function driveErrorFromResponse(res, acao) {
+      let detail = '';
+      try { const data = await res.clone().json(); detail = (data.error && (data.error.message || data.error.status)) || ''; } catch {}
+      if (res.status === 401) { googleAccessToken = null; return new Error('A autorização do Drive venceu. Toque de novo para autorizar.'); }
+      if (res.status === 403 && /has not been used|is disabled|SERVICE_DISABLED|accessNotConfigured/i.test(detail)) {
+        return new Error('A Google Drive API ainda não está ativada no seu projeto. Ative em Google Cloud → APIs e serviços → Biblioteca → Google Drive API. Passo a passo no FIREBASE_SETUP.md.');
       }
-      const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          name: 'Aponta - Anexos',
-          mimeType: 'application/vnd.google-apps.folder'
-        })
-      });
-      const folderData = await createRes.json();
-      return folderData.id;
+      if (res.status === 403) return new Error('O Google recusou o acesso ao Drive (403). Confira se entrou com a sua conta e se a origem deste site está autorizada no Client ID.' + (detail ? ' Detalhe: ' + detail : ''));
+      if (res.status === 404) return new Error('Arquivo ou pasta não encontrado no Drive. Ele pode ter sido apagado lá.');
+      return new Error('Não foi possível ' + acao + ' no Drive (erro ' + res.status + ').' + (detail ? ' Detalhe: ' + detail : ''));
     }
-
+    async function driveFetch(url, options, acao) {
+      const token = await getGoogleToken(driveClientId());
+      const res = await fetch(url, { ...(options || {}), headers: { Authorization: 'Bearer ' + token, ...((options && options.headers) || {}) } });
+      if (!res.ok) throw await driveErrorFromResponse(res, acao || 'falar com o Drive');
+      return res;
+    }
+    async function ensureApontaDriveFolder() {
+      if (driveFolderId) return driveFolderId;
+      const query = encodeURIComponent("name='Aponta' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+      const searchRes = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${query}&fields=files(id,name)&spaces=drive`, {}, 'procurar a pasta Aponta');
+      const searchData = await searchRes.json();
+      if (searchData.files && searchData.files.length > 0) { driveFolderId = searchData.files[0].id; return driveFolderId; }
+      const createRes = await driveFetch('https://www.googleapis.com/drive/v3/files?fields=id,name', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Aponta', mimeType: 'application/vnd.google-apps.folder' })
+      }, 'criar a pasta Aponta');
+      const folderData = await createRes.json();
+      if (!folderData.id) throw new Error('O Drive não devolveu a pasta Aponta. Tente de novo.');
+      driveFolderId = folderData.id;
+      return driveFolderId;
+    }
+    async function connectDrive() {
+      const clientId = driveClientId();
+      if (!clientId) { openModal('drive-modal'); throw new Error('Configure primeiro o Client ID em 📁 Drive. O passo a passo está no FIREBASE_SETUP.md.'); }
+      const token = await getGoogleToken(clientId);
+      await verifyDriveAccount(token);
+      const folderId = await ensureApontaDriveFolder();
+      updateDriveStatus();
+      return folderId;
+    }
+    async function testDriveNow() {
+      const btn = event && event.currentTarget;
+      try {
+        updateDriveStatus('Drive: testando…');
+        await connectDrive();
+        updateDriveStatus('✅ Drive funcionando: ' + driveAccountEmail + ' • pasta Aponta pronta');
+        alert('✅ Drive funcionando!\nConta: ' + driveAccountEmail + '\nPasta: Aponta\nArquivos maiores que 100 KB já podem ir para lá, sem link público.');
+      } catch (err) {
+        updateDriveStatus('⚠️ Drive não testou: ' + err.message);
+        alert('⚠️ Não foi possível testar o Drive.\n' + err.message);
+      }
+    }
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Não foi possível ler o arquivo ' + file.name + '.'));
+        reader.readAsDataURL(file);
+      });
+    }
     async function handleDriveFileSelect(event) {
       const files = Array.from(event.target.files);
       event.target.value = '';
-      if (!files.length || !currentNoteId) return;
-
-      const clientId = localStorage.getItem('aponta_google_client_id');
+      if (!files.length) return;
+      if (!currentNoteId) createNewNote();
+      const note = notes.find(n => n.id === currentNoteId);
+      if (!note) return;
+      if (!Array.isArray(note.attachments)) note.attachments = [];
+      const small = files.filter(f => f.size <= DRIVE_INLINE_LIMIT);
+      const large = files.filter(f => f.size > DRIVE_INLINE_LIMIT);
       const toast = document.getElementById('upload-toast');
       const label = document.getElementById('upload-toast-label');
       const bar = document.getElementById('upload-progress-bar');
-
       try {
-        toast.style.display = 'block';
-        label.textContent = 'Autenticando no Google Drive...';
-        bar.style.width = '10%';
-
-        const token = await getGoogleToken(clientId);
-        await verifyDriveAccount(token);
-        const folderId = await ensureApontaDriveFolder(token);
-
-        for (let i = 0; i < files.length; i++) {
-          const file = files[i];
-          label.textContent = `Enviando (${i + 1}/${files.length}): ${file.name}`;
-          bar.style.width = '20%';
-
-          const uploaded = await uploadResumableToDrive(file, folderId, token, (pct) => {
-            bar.style.width = `${Math.max(20, pct)}%`;
+        for (const file of small) {
+          note.attachments.push({
+            id: 'inline-' + Date.now().toString() + '-' + Math.random().toString(36).slice(2, 8),
+            driveFileId: null, name: file.name,
+            mimeType: file.type || guessMimeFromName(file.name),
+            size: formatBytes(file.size), sizeBytes: file.size,
+            url: await readFileAsDataUrl(file), source: 'inline'
           });
-
-          const note = notes.find(n => n.id === currentNoteId);
-          if (note) {
-            if (!Array.isArray(note.attachments)) note.attachments = [];
-            note.attachments.push({
-              id: uploaded.id,
-              driveFileId: uploaded.id,
-              name: file.name,
-              mimeType: file.type || guessMimeFromName(file.name),
-              size: formatBytes(file.size),
-              url: `https://drive.google.com/file/d/${uploaded.id}/view`,
-              source: 'gdrive'
-            });
-            note.updatedAt = new Date().toISOString();
-            persistNote(note);
-            renderAttachments(note);
-            renderNotesList();
-            updateCounts();
-          }
         }
-
-        label.textContent = '✅ Enviado para o Google Drive!';
+        if (small.length) { note.updatedAt = new Date().toISOString(); persistNote(note); renderAttachments(note); renderNotesList(); updateCounts(); }
+        if (!large.length) {
+          if (small.length) alert(small.length + (small.length === 1 ? ' arquivo pequeno ficou' : ' arquivos pequenos ficaram') + ' na própria nota (até 100 KB).');
+          return;
+        }
+        if (!driveClientId()) {
+          const go = confirm(large.length + (large.length === 1 ? ' arquivo é maior' : ' arquivos são maiores') + ' que 100 KB e precisa' + (large.length === 1 ? '' : 'm') + ' ir para a pasta Aponta do seu Google Drive, para não estourar o limite da nota.\n\nO Drive ainda não está configurado. Quer abrir a configuração agora?');
+          if (go) openModal('drive-modal');
+          return;
+        }
+        toast.style.display = 'block';
+        label.textContent = 'Conectando ao seu Google Drive…';
+        bar.style.width = '10%';
+        const folderId = await connectDrive();
+        for (let i = 0; i < large.length; i++) {
+          const file = large[i];
+          label.textContent = `Enviando para o Drive (${i + 1}/${large.length}): ${file.name}`;
+          bar.style.width = '20%';
+          const uploaded = await uploadResumableToDrive(file, folderId, (pct) => { bar.style.width = `${Math.max(20, pct)}%`; });
+          note.attachments.push({
+            id: uploaded.id, driveFileId: uploaded.id, name: file.name,
+            mimeType: file.type || guessMimeFromName(file.name),
+            size: formatBytes(file.size), sizeBytes: file.size,
+            url: `https://drive.google.com/file/d/${uploaded.id}/view`, source: 'gdrive'
+          });
+          note.updatedAt = new Date().toISOString();
+          persistNote(note); renderAttachments(note); renderNotesList(); updateCounts();
+        }
+        label.textContent = '✅ No seu Drive, pasta Aponta';
         bar.style.width = '100%';
         setTimeout(() => { toast.style.display = 'none'; }, 2400);
       } catch (err) {
         toast.style.display = 'none';
-        alert('Erro ao enviar para o Google Drive: ' + err.message);
+        alert('⚠️ Anexo não enviado.\n' + err.message + '\nSuas notas continuam neste aparelho.');
       }
     }
-
-    function uploadResumableToDrive(file, folderId, token, onProgress) {
+    function uploadResumableToDrive(file, folderId, onProgress) {
       return new Promise(async (resolve, reject) => {
         try {
+          const token = await getGoogleToken(driveClientId());
           const initRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,webViewLink', {
             method: 'POST',
             headers: {
-              Authorization: `Bearer ${token}`,
+              Authorization: 'Bearer ' + token,
               'Content-Type': 'application/json; charset=UTF-8',
               'X-Upload-Content-Type': file.type || 'application/octet-stream',
               'X-Upload-Content-Length': file.size
             },
-            body: JSON.stringify({
-              name: file.name,
-              parents: [folderId]
-            })
+            body: JSON.stringify({ name: file.name, parents: [folderId] })
           });
-
-          if (!initRes.ok) {
-            reject(new Error('Falha ao iniciar upload no Drive.'));
-            return;
-          }
-
+          if (!initRes.ok) { reject(await driveErrorFromResponse(initRes, 'começar o envio')); return; }
           const uploadUrl = initRes.headers.get('Location');
+          if (!uploadUrl) { reject(new Error('O Drive não liberou o envio. Tente de novo.')); return; }
           const xhr = new XMLHttpRequest();
           xhr.open('PUT', uploadUrl, true);
           xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
-
-          xhr.upload.onprogress = (e) => {
-            if (e.lengthComputable && onProgress) {
-              onProgress(Math.round((e.loaded / e.total) * 100));
-            }
-          };
-
+          xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100)); };
           xhr.onload = () => {
             if (xhr.status >= 200 && xhr.status < 300) {
-              resolve(JSON.parse(xhr.responseText));
-            } else {
-              reject(new Error('Erro HTTP ' + xhr.status + ' no upload.'));
-            }
+              try { resolve(JSON.parse(xhr.responseText)); } catch { reject(new Error('O Drive respondeu de um jeito estranho. Confira a pasta Aponta.')); }
+            } else reject(new Error('O Drive recusou o envio (erro ' + xhr.status + '). Confira espaço na conta e tente de novo.'));
           };
-
-          xhr.onerror = () => reject(new Error('Falha de rede durante o upload.'));
+          xhr.onerror = () => reject(new Error('Falha de internet durante o envio. Confira a conexão e tente de novo.'));
           xhr.send(file);
-        } catch (e) {
-          reject(e);
-        }
+        } catch (e) { reject(e); }
       });
+    }
+    async function backupToDrive() {
+      try {
+        if (!confirm('O backup é um arquivo comum, sem senha: quem tiver o arquivo lê suas notas. Ele vai para a pasta Aponta do seu Drive, sem link público, e guardo só as 5 cópias mais recentes. Continuar?')) return;
+        const folderId = await connectDrive();
+        updateDriveStatus('Drive: fazendo backup…');
+        const payload = { app: 'Aponta', exportedAt: new Date().toISOString(), notebooks, notes };
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        const file = new File([JSON.stringify(payload, null, 2)], `aponta-backup-${stamp}.json`, { type: 'application/json' });
+        await uploadResumableToDrive(file, folderId, null);
+        // Mantém só as 5 cópias mais recentes criadas pelo Aponta.
+        const query = encodeURIComponent(`'${folderId}' in parents and name contains 'aponta-backup-' and trashed=false`);
+        const listRes = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${query}&orderBy=createdTime desc&fields=files(id,name,createdTime)&pageSize=50`, {}, 'listar backups');
+        const list = await listRes.json();
+        const backups = (list.files || []).filter(f => /^aponta-backup-.*\.json$/.test(f.name));
+        for (const old of backups.slice(5)) {
+          await driveFetch(`https://www.googleapis.com/drive/v3/files/${old.id}`, { method: 'DELETE' }, 'apagar backup antigo');
+        }
+        updateDriveStatus('✅ Backup guardado no seu Drive às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' • pasta Aponta');
+        alert('✅ Backup guardado no seu Drive, na pasta Aponta.\nGuardo só as 5 cópias mais recentes.');
+      } catch (err) {
+        updateDriveStatus('⚠️ Backup não foi: ' + err.message);
+        alert('⚠️ Backup não foi para o Drive.\n' + err.message);
+      }
+    }
+    async function driveCachedBlob(driveId) {
+      if (!window.caches) return null;
+      try {
+        const cache = await caches.open(DRIVE_CACHE_NAME);
+        const hit = await cache.match('https://aponta-cache.local/drive/' + driveId);
+        return hit ? await hit.blob() : null;
+      } catch { return null; }
+    }
+    async function cacheDriveBlob(driveId, blob) {
+      if (!window.caches || blob.size > DRIVE_CACHE_FILE_LIMIT) return;
+      try {
+        const cache = await caches.open(DRIVE_CACHE_NAME);
+        await cache.put('https://aponta-cache.local/drive/' + driveId, new Response(blob, { headers: { 'Content-Type': blob.type || 'application/octet-stream' } }));
+        const keys = await cache.keys();
+        let total = 0; const sizes = [];
+        for (const key of keys) { const r = await cache.match(key); const b = r ? await r.blob() : null; const size = b ? b.size : 0; sizes.push([key, size]); total += size; }
+        for (const [key, size] of sizes) {
+          if (total <= DRIVE_CACHE_TOTAL_LIMIT) break;
+          if (key.url.endsWith('/' + driveId)) continue;
+          await cache.delete(key); total -= size;
+        }
+      } catch {}
+    }
+    async function downloadDriveBlob(driveId) {
+      const cached = await driveCachedBlob(driveId);
+      if (cached) return cached;
+      await connectDrive();
+      const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${driveId}?alt=media`, {}, 'baixar o anexo');
+      const blob = await res.blob();
+      await cacheDriveBlob(driveId, blob);
+      return blob;
     }
 
     function addManualMediaLink() {
@@ -1554,7 +1712,7 @@
             <div class="att-icon">${icon}</div>
             <div class="att-meta">
               <div class="att-name" title="${escapeHtml(att.name)}">${escapeHtml(att.name)}</div>
-              <div class="att-sub">${escapeHtml(att.size || 'Google Drive')}</div>
+              <div class="att-sub">${escapeHtml(att.size || '')}${att.source === 'gdrive' || att.driveFileId ? ' • <span class="drive-seal">☁️ No seu Drive</span>' : (att.source === 'inline' ? ' • <span class="inline-seal">📎 Na nota</span>' : ' • 🔗 Link externo')}</div>
             </div>
           </div>
           <div class="att-actions">
@@ -1569,6 +1727,9 @@
     function removeAttachment(index) {
       const note = notes.find(n => n.id === currentNoteId);
       if (!note || !Array.isArray(note.attachments)) return;
+      const att = note.attachments[index];
+      const extra = att && (att.driveFileId || att.source === 'gdrive') ? ' O arquivo continua guardado na pasta Aponta do seu Drive.' : '';
+      if (!confirm('Remover este anexo da nota?' + extra)) return;
       note.attachments.splice(index, 1);
       note.updatedAt = new Date().toISOString();
       persistNote(note);
@@ -1577,62 +1738,58 @@
       updateCounts();
     }
 
-    function openMediaViewer(index) {
+    async function openMediaViewer(index) {
       const note = notes.find(n => n.id === currentNoteId);
       if (!note || !note.attachments[index]) return;
-
       const att = note.attachments[index];
       const box = document.getElementById('media-viewer-box');
       const stage = document.getElementById('media-viewer-stage');
       const title = document.getElementById('media-viewer-title');
       const extLink = document.getElementById('media-viewer-external');
-
       title.textContent = `${getMediaIcon(att.mimeType, att.name)} ${att.name}`;
-      extLink.href = /^https:\/\//i.test(att.url || '') ? att.url : '#';
       stage.innerHTML = '';
-
+      if (currentViewerBlobUrl) { URL.revokeObjectURL(currentViewerBlobUrl); currentViewerBlobUrl = null; }
       const driveId = att.driveFileId || extractGoogleDriveId(att.url);
       const mime = (att.mimeType || '').toLowerCase();
       const lowerName = (att.name || '').toLowerCase();
-
-      if (driveId) {
-        const iframe = document.createElement('iframe');
-        iframe.src = `https://drive.google.com/file/d/${driveId}/preview`;
-        iframe.allow = 'autoplay; fullscreen';
-        stage.appendChild(iframe);
-      } else if (mime.startsWith('video/') || /\.(mp4|webm|ogg|mov)$/.test(lowerName)) {
-        const video = document.createElement('video');
-        video.src = att.url;
-        video.controls = true;
-        video.autoplay = true;
-        stage.appendChild(video);
-      } else if (mime.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|aac)$/.test(lowerName)) {
-        const audio = document.createElement('audio');
-        audio.src = att.url;
-        audio.controls = true;
-        audio.autoplay = true;
-        stage.appendChild(audio);
-      } else if (mime.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg)$/.test(lowerName)) {
-        const img = document.createElement('img');
-        img.src = att.url;
-        img.alt = att.name;
-        stage.appendChild(img);
-      } else if (/^https:\/\//i.test(att.url || '')) {
-        const iframe = document.createElement('iframe');
-        iframe.src = att.url;
-        stage.appendChild(iframe);
-      } else {
-        stage.textContent = 'Este anexo tem um link inseguro e não será aberto.';
-      }
-
+      let src = att.url || '';
+      extLink.href = /^https:\/\//i.test(src) ? src : '#';
       box.style.display = 'flex';
       box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (driveId && att.source === 'gdrive') {
+        stage.innerHTML = '<p style="color:#E5EDE8; padding:26px;">Abrindo do seu Drive…</p>';
+        try {
+          const blob = await downloadDriveBlob(driveId);
+          currentViewerBlobUrl = URL.createObjectURL(blob);
+          src = currentViewerBlobUrl;
+          stage.innerHTML = '';
+        } catch (err) {
+          stage.innerHTML = '';
+          const p = document.createElement('p');
+          p.style.cssText = 'color:#FCA5A5; padding:26px; text-align:center;';
+          p.textContent = '⚠️ Não foi possível abrir do Drive: ' + err.message;
+          stage.appendChild(p);
+          return;
+        }
+      }
+      if (mime.startsWith('video/') || /\.(mp4|webm|ogg|mov)$/.test(lowerName)) {
+        const video = document.createElement('video'); video.src = src; video.controls = true; stage.appendChild(video);
+      } else if (mime.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|aac)$/.test(lowerName)) {
+        const audio = document.createElement('audio'); audio.src = src; audio.controls = true; stage.appendChild(audio);
+      } else if (mime.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|svg)$/.test(lowerName)) {
+        const img = document.createElement('img'); img.src = src; img.alt = att.name; stage.appendChild(img);
+      } else if (mime === 'application/pdf' || /\.pdf$/.test(lowerName) || /^https:\/\//i.test(src) || src.startsWith('blob:') || src.startsWith('data:')) {
+        const iframe = document.createElement('iframe'); iframe.src = src; stage.appendChild(iframe);
+      } else {
+        stage.textContent = 'Este anexo não tem prévia. Use “Abrir fora”.';
+      }
     }
 
     function closeMediaViewer() {
       const box = document.getElementById('media-viewer-box');
       const stage = document.getElementById('media-viewer-stage');
       stage.innerHTML = '';
+      if (currentViewerBlobUrl) { URL.revokeObjectURL(currentViewerBlobUrl); currentViewerBlobUrl = null; }
       box.style.display = 'none';
     }
 
@@ -1851,7 +2008,7 @@
       const minutes = inactivityMinutes();
       const statusInfo = document.getElementById('statusbar-security-info');
       if (statusInfo) {
-        statusInfo.textContent = 'Aponta • Drive 400 GB + Nuvem Integrada' +
+        statusInfo.textContent = 'Aponta • Google Drive + sincronização' +
           (minutes > 0 ? ' • Bloqueio: ' + minutes + ' min' : ' • Bloqueio por inatividade desativado');
       }
       const select = document.getElementById('inactivity-timeout-select');
@@ -1979,7 +2136,9 @@
       let msg = 'Não foi possível ' + acao + '. Suas notas continuam salvas neste aparelho.';
       if (code.includes('permission-denied')) msg = 'A nuvem recusou o acesso ao ' + acao + '. Confira as regras do Firestore (passo a passo no arquivo FIREBASE_SETUP.md). Suas notas continuam neste aparelho.';
       else if (code.includes('unavailable') || code.includes('network')) msg = 'Sem internet para ' + acao + '. Suas notas continuam neste aparelho e sincronizam depois.';
-      document.getElementById('sync-status').textContent = '⚠️ Não sincronizou';
+      else if (code.includes('invalid-argument')) msg = 'A nuvem recusou os dados ao ' + acao + '. A nota pode ter passado do limite de tamanho: anexo grande precisa ir para o Drive. Suas notas continuam neste aparelho.';
+      else if (code.includes('unauthenticated')) msg = 'Sua sessão do Google venceu. Conecte o Google de novo para ' + acao + '.';
+      setSyncStatus('⚠️ Não sincronizou — toque em Sincronizar agora');
       alert(msg + (code ? ' (código: ' + code + ')' : ''));
     }
     function userNotesRef() {
@@ -1996,30 +2155,92 @@
       auth = firebase.auth();
       return true;
     }
+    function setSyncStatus(text) {
+      syncStateText = text;
+      const pill = document.getElementById('sync-status');
+      if (pill) pill.textContent = text;
+      const side = document.getElementById('account-sync-status');
+      if (side) side.textContent = text;
+      const modal = document.getElementById('cloud-sync-status');
+      if (modal) modal.textContent = text;
+    }
+    function markSyncedNow() {
+      lastSyncAt = new Date();
+      setSyncStatus('☁️ Sincronizado agora • ' + lastSyncAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+    }
+    function renderAccount(user) {
+      const name = user ? (user.displayName || 'Sua conta Google') : 'Google não conectado';
+      const email = user ? (user.email || '') : 'Toque em conectar para sincronizar';
+      const initial = (name || email || 'G').trim().charAt(0).toUpperCase();
+      [['account-avatar','account-initial','account-name','account-email'],
+       ['cloud-account-avatar','cloud-account-initial','cloud-account-name','cloud-account-email']].forEach(([av, ini, nm, em]) => {
+        const avatar = document.getElementById(av);
+        if (avatar) {
+          avatar.innerHTML = '';
+          if (user && user.photoURL && /^https:\/\//i.test(user.photoURL)) {
+            const img = document.createElement('img');
+            img.src = user.photoURL; img.alt = 'Foto da sua conta Google'; img.referrerPolicy = 'no-referrer';
+            img.onerror = () => { avatar.textContent = initial; };
+            avatar.appendChild(img);
+          } else avatar.textContent = initial;
+        }
+        const nameEl = document.getElementById(nm); if (nameEl) nameEl.textContent = name;
+        const emailEl = document.getElementById(em); if (emailEl) emailEl.textContent = user ? email : (em === 'account-email' ? email : 'Nenhuma conta conectada');
+      });
+      const connectBtn = document.getElementById('account-connect-btn');
+      if (connectBtn) connectBtn.textContent = user ? '☁️ Google conectado' : '☁️ Conectar Google';
+      const modalBtn = document.getElementById('cloud-connect-btn');
+      if (modalBtn) modalBtn.textContent = user ? '☁️ Google conectado' : '☁️ Conectar Google para sincronizar';
+    }
     function updateCloudStatus() {
+      renderAccount(cloudUser);
       const el = document.getElementById('cloud-account-status');
       if (el) el.textContent = cloudUser ? 'Conta Google conectada: ' + cloudUser.email : 'Conta Google: não conectada';
       const dc = document.getElementById('cloud-disconnect-btn');
       if (dc) dc.style.display = cloudUser ? '' : 'none';
-      document.getElementById('sync-status').textContent = cloudUser ? '☁️ Sincronizado' : '● Local';
+      if (!cloudUser) setSyncStatus(firebaseConfig() ? '● Google não conectado' : '● Somente neste aparelho');
+      else if (syncPendingWrites > 0) setSyncStatus('⏳ Pendente — sincronizando…');
+      else if (!lastSyncAt) setSyncStatus('☁️ Conectado — sincronizando…');
+    }
+    function connectGoogleFromSidebar() {
+      if (!firebaseConfig()) { openModal('cloud-modal'); alert('Primeiro cole a configuração do Firebase nesta tela. O passo a passo está no arquivo FIREBASE_SETUP.md. Depois toque em “Conectar Google para sincronizar”.'); return; }
+      if (cloudUser) { openModal('cloud-modal'); return; }
+      connectGoogle();
     }
     function initCloud() {
       if (!ensureFirebase()) { updateCloudStatus(); return; }
+      if (authListenerReady) { updateCloudStatus(); return; }
+      authListenerReady = true;
       auth.onAuthStateChanged(async user => {
         if (user && (user.email || '').toLowerCase() !== ALLOWED_EMAIL) {
           alert('Esta conta não é a sua conta autorizada. Desconectando por segurança.');
           await auth.signOut(); return;
         }
         cloudUser = user || null;
+        lastSyncAt = null;
         updateCloudStatus();
         if (notesUnsub) { notesUnsub(); notesUnsub = null; }
+        if (metaUnsub) { metaUnsub(); metaUnsub = null; }
         if (!cloudUser) return;
+        setSyncStatus('⏳ Sincronizando…');
         await syncVerifierWithCloud();
+        metaUnsub = db.collection('users').doc(cloudUser.uid).collection('meta').doc('app').onSnapshot(snap => {
+          const remote = snap.exists ? (snap.data() || {}).notebooks : null;
+          if (Array.isArray(remote)) {
+            const merged = Array.from(new Set([...notebooks, ...remote.filter(x => typeof x === 'string' && x.trim())]));
+            if (merged.length !== notebooks.length) {
+              notebooks = merged;
+              localStorage.setItem('aponta_notebooks', JSON.stringify(notebooks));
+              if (appUnlocked) renderNotebooks();
+            }
+          }
+        }, err => cloudError('receber os cadernos da nuvem', err));
         notesUnsub = userNotesRef().onSnapshot(snapshot => {
           snapshot.docChanges().forEach(change => {
             const remote = change.doc.data();
             if (!remote || !remote.id) return;
             remote.content = sanitizeHtml(remote.content || '');
+            if (!Array.isArray(remote.attachments)) remote.attachments = [];
             if (change.type === 'removed') {
               notes = notes.filter(n => n.id !== remote.id);
             } else {
@@ -2031,9 +2252,11 @@
               }
             }
           });
-          localStorage.setItem('aponta_notes', JSON.stringify(notes));
+          saveLocalNotes();
           if (appUnlocked) { renderNotebooks(); renderNotesList(); updateCounts(); }
-          document.getElementById('sync-status').textContent = '☁️ Sincronizado';
+          if (snapshot.metadata.hasPendingWrites) setSyncStatus('⏳ Pendente — enviando para a nuvem…');
+          else if (snapshot.metadata.fromCache && !navigator.onLine) setSyncStatus('⚠️ Sem internet — pendente');
+          else markSyncedNow();
         }, err => cloudError('receber as notas da nuvem', err));
       });
     }
@@ -2075,19 +2298,27 @@
           alert('Esta conta não é a sua conta autorizada. Nada foi sincronizado.');
           return;
         }
+        cloudUser = result.user;
         initCloud();
+        updateCloudStatus();
+        closeModal('cloud-modal');
         alert('Google conectado: ' + result.user.email + '. Sincronizando suas notas.');
         forceSyncNow();
       } catch (err) {
-        if (err.code === 'auth/popup-blocked' || err.code === 'auth/popup-closed-by-user') {
+        if (err.code === 'auth/popup-blocked' || err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') {
+          setSyncStatus('⚠️ Janelinha do Google fechada');
           alert('A janelinha do Google foi bloqueada ou fechada. Tente de novo e permita a janela.');
+        } else if (err.code === 'auth/unauthorized-domain') {
+          setSyncStatus('⚠️ Domínio não autorizado no Firebase');
+          alert('Este domínio ainda não está autorizado no Firebase. Em Authentication → Configurações → Domínios autorizados, adicione o domínio onde o Aponta está publicado. Passo a passo no FIREBASE_SETUP.md.');
         } else cloudError('conectar o Google', err);
       }
     }
     async function disconnectGoogle() {
       if (auth) await auth.signOut();
       cloudUser = null;
-      updateCloudStatus();
+      googleAccessToken = null; driveFolderId = null; driveAccountEmail = '';
+      updateCloudStatus(); updateDriveStatus();
       alert('Google desconectado. Suas notas continuam neste aparelho.');
     }
     async function forgotPin() {
@@ -2114,28 +2345,62 @@
         lockMessage('Não foi possível provar sua identidade agora. Confira a internet e tente de novo.');
       }
     }
-    function persistNote(note) {
-      localStorage.setItem('aponta_notes', JSON.stringify(notes));
-      const ref = userNotesRef();
-      if (ref && note) {
-        document.getElementById('sync-status').textContent = '⏳ Sincronizando...';
-        ref.doc(note.id).set(note)
-          .then(() => { document.getElementById('sync-status').textContent = '☁️ Sincronizado'; })
-          .catch(err => cloudError('enviar a nota para a nuvem', err));
+    function saveLocalNotes() {
+      try { localStorage.setItem('aponta_notes', JSON.stringify(notes)); return true; }
+      catch {
+        alert('⚠️ O espaço deste aparelho encheu ao guardar as notas. Anexo grande precisa ir para o Drive; apague anexos antigos ou faça backup e limpe notas que não usa.');
+        return false;
       }
     }
-    function forceSyncNow() {
+    function noteCloudSize(note) {
+      try { return new Blob([JSON.stringify(note)]).size; } catch { return JSON.stringify(note).length; }
+    }
+    function persistNote(note) {
+      saveLocalNotes();
       const ref = userNotesRef();
-      if (!ref) {
-        if (appUnlocked) openModal('cloud-modal');
+      if (!ref || !note) { if (!cloudUser) setSyncStatus(firebaseConfig() ? '● Google não conectado' : '● Somente neste aparelho'); return; }
+      if (noteCloudSize(note) > 950000) {
+        setSyncStatus('⚠️ Nota grande demais para a nuvem');
+        alert('⚠️ Esta nota passou do tamanho que a nuvem aceita. Anexo maior que 100 KB precisa ir para o Drive. A nota continua neste aparelho.');
         return;
       }
-      document.getElementById('sync-status').textContent = '⏳ Sincronizando...';
-      const batch = db.batch();
-      notes.forEach(note => batch.set(ref.doc(note.id), note));
-      batch.commit()
-        .then(() => { document.getElementById('sync-status').textContent = '☁️ Sincronizado'; })
-        .catch(err => cloudError('sincronizar agora', err));
+      syncPendingWrites++;
+      setSyncStatus('⏳ Pendente — sincronizando…');
+      ref.doc(note.id).set(note)
+        .then(() => { syncPendingWrites = Math.max(0, syncPendingWrites - 1); if (!syncPendingWrites) markSyncedNow(); })
+        .catch(err => { syncPendingWrites = Math.max(0, syncPendingWrites - 1); cloudError('enviar a nota para a nuvem', err); });
+    }
+    async function forceSyncNow() {
+      const ref = userNotesRef();
+      if (!ref) {
+        if (!firebaseConfig()) {
+          openModal('cloud-modal');
+          alert('Para sincronizar, primeiro cole a configuração do Firebase nesta tela e conecte o Google. Passo a passo no FIREBASE_SETUP.md.');
+        } else {
+          openModal('cloud-modal');
+          alert('Toque em “Conectar Google para sincronizar” e entre com a sua conta.');
+        }
+        return;
+      }
+      setSyncStatus('⏳ Sincronizando agora…');
+      try {
+        for (let i = 0; i < notes.length; i += 400) {
+          const batch = db.batch();
+          notes.slice(i, i + 400).forEach(note => { if (noteCloudSize(note) <= 950000) batch.set(ref.doc(note.id), note); });
+          await batch.commit();
+        }
+        await db.collection('users').doc(cloudUser.uid).collection('meta').doc('app').set({ notebooks }, { merge: true });
+        markSyncedNow();
+      } catch (err) { cloudError('sincronizar agora', err); }
+    }
+    function parseFirebaseConfigInput(val) {
+      try { return JSON.parse(val); } catch {}
+      const config = {};
+      ['apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId','measurementId'].forEach(key => {
+        const m = val.match(new RegExp(key + '\\s*:\\s*["\\\']([^"\\\']+)["\\\']'));
+        if (m) config[key] = m[1];
+      });
+      return config;
     }
     function saveCloudConfig() {
       const val = document.getElementById('firebase-config-input').value.trim();
@@ -2145,26 +2410,31 @@
         closeModal('cloud-modal');
         return;
       }
-      let config;
-      try { config = JSON.parse(val); } catch { alert('Essa configuração não é um JSON válido. Confira o que você colou.'); return; }
+      const config = parseFirebaseConfigInput(val);
       if (!config.apiKey || !config.authDomain || !config.projectId) {
-        alert('Faltam campos na configuração (apiKey, authDomain e projectId são obrigatórios).');
+        alert('Não achei apiKey, authDomain e projectId no que você colou. Cole a configuração inteira do Firebase, do jeito que o console mostra.');
         return;
       }
       const hadApps = window.firebase && firebase.apps.length;
-      localStorage.setItem('aponta_firebase', val);
-      closeModal('cloud-modal');
-      if (hadApps) alert('Configuração salva. Recarregue a página para usar o projeto novo, depois conecte o Google em ☁️ Nuvem.');
-      else { initCloud(); alert('Configuração salva. Agora toque em "Conectar Google para sincronizar" em ☁️ Nuvem.'); }
+      localStorage.setItem('aponta_firebase', JSON.stringify(config));
+      document.getElementById('firebase-config-input').value = JSON.stringify(config, null, 2);
+      if (hadApps) alert('Configuração salva. Recarregue a página para usar o projeto novo, depois conecte o Google.');
+      else { initCloud(); alert('Configuração salva. Agora toque em “Conectar Google para sincronizar”.'); }
     }
     async function verifyDriveAccount(token) {
       const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + token } });
-      if (!res.ok) throw new Error('Não foi possível confirmar a conta do Drive.');
+      if (!res.ok) throw await driveErrorFromResponse(res, 'confirmar a conta do Drive');
       const info = await res.json();
       if ((info.email || '').toLowerCase() !== ALLOWED_EMAIL) {
-        googleAccessToken = null;
+        googleAccessToken = null; driveFolderId = null; driveAccountEmail = '';
         throw new Error('Esta conta do Google não é a sua conta autorizada. Nada foi enviado.');
       }
+      driveAccountEmail = info.email;
+      if (!cloudUser && (info.name || info.picture)) {
+        renderAccount({ displayName: info.name || 'Sua conta Google', email: info.email, photoURL: info.picture || '' });
+      }
+      updateDriveStatus();
+      return info;
     }
     function sanitizeHtml(html) {
       const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
@@ -2188,7 +2458,9 @@
       }
       if (id === 'drive-modal') {
         document.getElementById('google-client-id-input').value = localStorage.getItem('aponta_google_client_id') || '';
+        updateDriveStatus();
       }
+      if (id === 'cloud-modal') updateCloudStatus();
       if (id === 'security-modal') {
         // Nunca preencher o PIN aqui: ele não existe em texto puro para mostrar.
         document.getElementById('new-pin-input').value = '';
