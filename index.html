@@ -877,6 +877,103 @@
       flex-wrap: wrap;
     }
 
+    /* Modo Escuro (Tema Noturno) */
+    body.dark-theme {
+      --bg-list: #111B16;
+      --bg-editor: #16231C;
+      --bg-surface: #1C2B23;
+      --primary: #34B374;
+      --primary-hover: #299660;
+      --accent-soft: rgba(52, 179, 116, 0.16);
+      --text-main: #EBF2EE;
+      --text-secondary: #B4C4BC;
+      --text-muted: #7F9388;
+      --border: #283A30;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    body.dark-theme .nb-tag { background: #24362C; color: #C6D6CE; }
+    body.dark-theme .attachments-section { background: #131E18; }
+    body.dark-theme #editor-content blockquote { background: #1C2C24; }
+    body.dark-theme .tool-btn-drive { background: rgba(37, 99, 235, 0.2); border-color: rgba(96, 165, 250, 0.35); color: #93C5FD; }
+    body.dark-theme .btn-danger-soft { background: rgba(201, 42, 42, 0.2); border-color: rgba(248, 113, 113, 0.35); color: #FCA5A5; }
+    body.dark-theme .trash-banner { background: rgba(217, 119, 6, 0.18); border-color: rgba(251, 191, 36, 0.3); color: #FDE68A; }
+
+    /* Modo Foco (Oculta barras laterais para escrita imersiva) */
+    body.focus-mode .sidebar,
+    body.focus-mode .notes-panel {
+      display: none !important;
+    }
+
+    /* Fixar nota no topo + Ordenação */
+    .note-card.pinned {
+      border-left: 3px solid var(--primary);
+    }
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .pin-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      opacity: 0.55;
+      line-height: 1;
+      padding: 0 2px;
+      transition: opacity 0.15s, transform 0.15s;
+    }
+    .pin-btn:hover, .pin-btn.pinned {
+      opacity: 1;
+    }
+    .sort-select {
+      border: 1px solid var(--border);
+      background: var(--bg-list);
+      color: var(--text-secondary);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+    .sort-select:focus { border-color: var(--primary); }
+
+    /* Botão de tema no cabeçalho da barra lateral */
+    .theme-toggle-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #E5EDE8;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      transition: background 0.15s;
+    }
+    .theme-toggle-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+    /* Estilos de Impressão / Exportação PDF limpa */
+    @media print {
+      body { height: auto; overflow: visible; background: #fff !important; color: #000 !important; }
+      .sidebar, .notes-panel, .toolbar, .trash-banner, .editor-statusbar, .attachments-section, .media-viewer-box, #pwa-update-banner, #lock-screen, #upload-toast, .modal {
+        display: none !important;
+      }
+      .editor-panel, .editor-container {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #note-title { font-size: 24pt; color: #000 !important; }
+      #editor-content { font-size: 12pt; color: #000 !important; }
+    }
+
     @media (max-width: 900px) {
       body { flex-direction: column; overflow: auto; height: auto; min-height: 100vh; }
       .sidebar {
@@ -963,6 +1060,7 @@
         </svg>
         <span>Aponta</span>
       </div>
+      <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" title="Alternar tema claro/escuro">🌙</button>
     </div>
 
     <button class="new-note-btn" onclick="createNewNote()" title="Atalho: Ctrl + Alt + N">
@@ -1032,7 +1130,14 @@
     <div class="panel-top">
       <div class="panel-title-row">
         <h2 id="current-view-title">Todas as Notas</h2>
-        <span class="notes-count-label" id="visible-notes-count">0 notas</span>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <select id="sort-notes-select" class="sort-select" onchange="renderNotesList()" title="Ordenar notas">
+            <option value="updated">Recentes</option>
+            <option value="alpha">A–Z</option>
+            <option value="oldest">Mais antigas</option>
+          </select>
+          <span class="notes-count-label" id="visible-notes-count">0 notas</span>
+        </div>
       </div>
       <div class="search-box">
         <span class="search-icon">🔍</span>
@@ -1047,6 +1152,10 @@
   <!-- Coluna 3: Editor + Leitor Integrado -->
   <main class="editor-panel">
     <div class="toolbar">
+      <button class="tool-btn" id="focus-mode-btn" onclick="toggleFocusMode()" title="Modo Foco (Ctrl+Shift+E)">⛶ Foco</button>
+      <div class="tool-divider"></div>
+      <button class="tool-btn" onclick="execCmd('formatBlock', 'h2')" title="Título de seção"><b>H1</b></button>
+      <button class="tool-btn" onclick="execCmd('formatBlock', 'h3')" title="Subtítulo"><b>H2</b></button>
       <button class="tool-btn" onclick="execCmd('bold')" title="Negrito"><b>B</b></button>
       <button class="tool-btn" onclick="execCmd('italic')" title="Itálico"><i>I</i></button>
       <button class="tool-btn" onclick="execCmd('underline')" title="Sublinhado"><u>U</u></button>
@@ -1070,6 +1179,9 @@
         <button class="tool-btn" id="quick-lock-btn" onclick="lockNow('Bloqueado manualmente. Digite seu PIN para voltar.')" title="Bloquear agora">🔒 Bloquear</button>
         <button class="tool-btn" onclick="forceSyncNow()" title="Sincronizar agora com a nuvem">🔄 Sincronizar</button>
         <span class="sync-pill" id="sync-status">● Google não conectado</span>
+        <button class="tool-btn" onclick="duplicateCurrentNote()" title="Duplicar esta nota">📋 Duplicar</button>
+        <button class="tool-btn" onclick="exportCurrentNoteMarkdown()" title="Baixar nota como Markdown (.md)">⬇️ .MD</button>
+        <button class="tool-btn" onclick="window.print()" title="Imprimir ou Salvar como PDF">🖨️ PDF</button>
         <button class="btn" id="restore-note-btn" style="display:none;" onclick="restoreCurrentNote()" title="Restaurar nota da lixeira">♻️ Restaurar</button>
         <button class="btn btn-danger-soft" id="delete-note-btn" onclick="deleteCurrentNote()" title="Mover para lixeira">🗑️ Lixeira</button>
       </div>
@@ -1121,7 +1233,7 @@
     </div>
 
     <div class="editor-statusbar">
-      <span id="word-count">0 palavras • 0 caracteres</span>
+      <span id="word-count">0 palavras • 0 caracteres • ~1 min de leitura</span>
       <span id="statusbar-security-info">Aponta • Google Drive + sincronização</span>
     </div>
   </main>
@@ -1297,6 +1409,7 @@
     };
 
     window.onload = async () => {
+      applySavedTheme();
       await migratePlainPin();
       setupInactivityMonitor();
       setupKeyboardShortcuts();
@@ -1564,6 +1677,7 @@
         notebook: defaultNb,
         tags: filterMode === 'tag' && selectedTag ? selectedTag : '',
         starred: filterMode === 'starred',
+        pinned: false,
         trashed: false,
         attachments: [],
         updatedAt: new Date().toISOString()
@@ -1766,10 +1880,24 @@
         return;
       }
 
+      const sortMode = (document.getElementById('sort-notes-select') || {}).value || 'updated';
+      filtered.sort((a, b) => {
+        if (!a.trashed && !b.trashed && Boolean(a.pinned) !== Boolean(b.pinned)) {
+          return a.pinned ? -1 : 1;
+        }
+        if (sortMode === 'alpha') {
+          return (a.title || 'Nota sem título').localeCompare(b.title || 'Nota sem título', 'pt-BR', { sensitivity: 'base' });
+        }
+        if (sortMode === 'oldest') {
+          return new Date(a.updatedAt) - new Date(b.updatedAt);
+        }
+        return new Date(b.updatedAt) - new Date(a.updatedAt);
+      });
+
       filtered.forEach(note => {
         const atts = Array.isArray(note.attachments) ? note.attachments : [];
         const card = document.createElement('div');
-        card.className = 'note-card' + (note.id === currentNoteId ? ' active' : '') + (note.trashed ? ' trashed' : '');
+        card.className = 'note-card' + (note.id === currentNoteId ? ' active' : '') + (note.trashed ? ' trashed' : '') + (note.pinned && !note.trashed ? ' pinned' : '');
         card.onclick = () => loadNote(note.id);
 
         const snippet = (note.content || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() || 'Sem texto na nota...';
@@ -1780,7 +1908,10 @@
             <h4>${escapeHtml(note.title || 'Nota sem título')}</h4>
             ${note.trashed
               ? '<span style="font-size:12px;" title="Na lixeira">🗑️</span>'
-              : `<button class="star-btn ${note.starred ? 'starred' : ''}" onclick="toggleStar(event, '${note.id}')" title="Favoritar">★</button>`
+              : `<div class="card-actions">
+                  <button class="pin-btn ${note.pinned ? 'pinned' : ''}" onclick="togglePin(event, '${note.id}')" title="${note.pinned ? 'Desafixar do topo' : 'Fixar no topo'}">📌</button>
+                  <button class="star-btn ${note.starred ? 'starred' : ''}" onclick="toggleStar(event, '${note.id}')" title="Favoritar">★</button>
+                </div>`
             }
           </div>
           <p>${escapeHtml(snippet)}</p>
@@ -1805,8 +1936,96 @@
       const text = htmlContent.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
       const words = text ? text.split(' ').length : 0;
       const chars = text.length;
+      const readMins = Math.max(1, Math.ceil(words / 200));
       document.getElementById('word-count').textContent =
-        `${words} ${words === 1 ? 'palavra' : 'palavras'} • ${chars} ${chars === 1 ? 'caractere' : 'caracteres'}`;
+        `${words} ${words === 1 ? 'palavra' : 'palavras'} • ${chars} ${chars === 1 ? 'caractere' : 'caracteres'} • ~${readMins} min de leitura`;
+    }
+
+    function applySavedTheme() {
+      const isDark = localStorage.getItem('aponta_theme') === 'dark';
+      document.body.classList.toggle('dark-theme', isDark);
+      const btn = document.getElementById('theme-toggle-btn');
+      if (btn) btn.textContent = isDark ? '☀️' : '🌙';
+    }
+
+    function toggleTheme() {
+      const isDark = !document.body.classList.contains('dark-theme');
+      document.body.classList.toggle('dark-theme', isDark);
+      localStorage.setItem('aponta_theme', isDark ? 'dark' : 'light');
+      const btn = document.getElementById('theme-toggle-btn');
+      if (btn) btn.textContent = isDark ? '☀️' : '🌙';
+    }
+
+    function toggleFocusMode() {
+      const isFocus = !document.body.classList.contains('focus-mode');
+      document.body.classList.toggle('focus-mode', isFocus);
+      const btn = document.getElementById('focus-mode-btn');
+      if (btn) btn.textContent = isFocus ? '🗗 Sair Foco' : '⛶ Foco';
+    }
+
+    function togglePin(event, id) {
+      event.stopPropagation();
+      const note = notes.find(n => n.id === id);
+      if (!note || note.trashed) return;
+      note.pinned = !note.pinned;
+      note.updatedAt = new Date().toISOString();
+      persistNote(note);
+      renderNotesList();
+    }
+
+    function duplicateCurrentNote() {
+      if (!currentNoteId) return;
+      const orig = notes.find(n => n.id === currentNoteId);
+      if (!orig) return;
+      const copy = {
+        ...orig,
+        id: Date.now().toString(),
+        title: (orig.title ? orig.title + ' (Cópia)' : 'Nota sem título (Cópia)'),
+        pinned: false,
+        trashed: false,
+        attachments: Array.isArray(orig.attachments) ? orig.attachments.map(a => ({ ...a })) : [],
+        updatedAt: new Date().toISOString()
+      };
+      notes.unshift(copy);
+      currentNoteId = copy.id;
+      persistNote(copy);
+      renderNotebooks();
+      renderTagsCloud();
+      renderNotesList();
+      updateCounts();
+      loadNote(copy.id);
+    }
+
+    function exportCurrentNoteMarkdown() {
+      if (!currentNoteId) return;
+      const note = notes.find(n => n.id === currentNoteId);
+      if (!note) return;
+      const tmp = document.createElement('div');
+      tmp.innerHTML = sanitizeHtml(note.content || '');
+      tmp.querySelectorAll('h1,h2').forEach(el => { el.textContent = '\n## ' + el.textContent + '\n'; });
+      tmp.querySelectorAll('h3').forEach(el => { el.textContent = '\n### ' + el.textContent + '\n'; });
+      tmp.querySelectorAll('li').forEach(el => { el.textContent = '- ' + el.textContent + '\n'; });
+      tmp.querySelectorAll('.todo-row').forEach(row => {
+        const checked = row.querySelector('input[type="checkbox"]')?.checked;
+        const label = row.querySelector('span')?.textContent || row.textContent;
+        row.textContent = (checked ? '- [x] ' : '- [ ] ') + label.trim() + '\n';
+      });
+      tmp.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+      tmp.querySelectorAll('p,div,blockquote').forEach(el => { el.textContent = el.textContent + '\n'; });
+
+      const title = (note.title || 'Nota sem título').trim();
+      const md = `# ${title}\n\n` +
+        `**Caderno:** ${note.notebook || 'Pessoal'} | **Tags:** ${note.tags || 'Nenhuma'} | **Atualizado:** ${new Date(note.updatedAt).toLocaleString('pt-BR')}\n\n---\n\n` +
+        tmp.textContent.replace(/\n{3,}/g, '\n\n').trim() + '\n';
+
+      const safeName = title.toLowerCase().replace(/[^a-z0-9à-ú_-]+/gi, '-').replace(/^-+|-+$/g, '') || 'nota-aponta';
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${safeName}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     /* Produtividade no Editor */
@@ -1874,6 +2093,9 @@
           const searchEl = document.getElementById('search-input');
           searchEl.focus();
           searchEl.select();
+        } else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'e') {
+          e.preventDefault();
+          toggleFocusMode();
         } else if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's') {
           e.preventDefault();
           saveCurrentNote();
@@ -2468,6 +2690,9 @@
     }
     function lockNow(reason) {
       appUnlocked = false;
+      document.body.classList.remove('focus-mode');
+      const focusBtn = document.getElementById('focus-mode-btn');
+      if (focusBtn) focusBtn.textContent = '⛶ Foco';
       if (inactivityTimerId) { clearTimeout(inactivityTimerId); inactivityTimerId = null; }
       closeMediaViewer();
       document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
