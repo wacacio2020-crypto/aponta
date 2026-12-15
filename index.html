@@ -53,6 +53,9 @@
       --shadow-md: 0 12px 28px color-mix(in srgb, var(--bg-sidebar) 34%, transparent);
     }
     ::selection { background: color-mix(in srgb, var(--primary) 30%, transparent); color: var(--text-main); }
+    .note-card mark { background: color-mix(in srgb, var(--primary) 32%, var(--bg-surface)); color: var(--text-main); border-radius: 3px; padding: 0 1px; }
+    .toolkit-list { display:flex; flex-direction:column; gap:6px; max-height:50vh; overflow:auto; }
+    .toolkit-list button { text-align:left; }
     :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
     * {
@@ -3403,13 +3406,17 @@ body.theme-100 {
             <option value="alpha">A–Z</option>
             <option value="oldest">Mais antigas</option>
             <option value="manual">Manual (arrastar)</option>
+            <option value="created">Criação</option>
+            <option value="alpha-desc">Z–A</option>
+            <option value="attachments">Mais anexos</option>
+            <option value="size">Maior tamanho</option>
           </select>
           <span class="notes-count-label" id="visible-notes-count">0 notas</span>
         </div>
       </div>
       <div class="search-box">
         <span class="search-icon">🔍</span>
-        <input type="text" id="search-input" placeholder="Buscar título, texto, anexo ou #tag... (Ctrl+Shift+F)" oninput="renderNotesList()">
+        <input type="text" id="search-input" placeholder="Buscar... use \"frase exata\" e -excluir (Ctrl+Shift+F)" title="Busca avançada: \"frase exata\" acha a frase inteira; -palavra exclui; #tag filtra por etiqueta" oninput="renderNotesList()">
       </div>
       <div class="panel-sub-actions" id="panel-sub-actions"></div>
     </div>
@@ -3449,6 +3456,10 @@ body.theme-100 {
         <button class="tool-btn" id="quick-lock-btn" onclick="lockNow('Bloqueado manualmente. Digite seu PIN para voltar.')" title="Bloquear agora">🔒 Bloquear</button>
         <button class="tool-btn" onclick="forceSyncNow()" title="Sincronizar agora com a nuvem">🔄 Sincronizar</button>
         <span class="sync-pill" id="sync-status">● Google não conectado</span>
+        <button class="tool-btn" onclick="openNoteOutline()" title="Índice dos títulos desta nota">📑 Índice</button>
+        <button class="tool-btn" onclick="reorderChecklist()" title="Mover tarefas concluídas para o fim">☑ Organizar tarefas</button>
+        <button class="tool-btn" onclick="splitCurrentNote()" title="Dividir esta nota em notas novas pelos títulos H1/H2">✂️ Dividir</button>
+        <button class="tool-btn" onclick="openNoteHistory()" title="Versões anteriores desta nota neste aparelho">🕘 Histórico</button>
         <button class="tool-btn" onclick="copyPlainTextNote()" title="Copiar texto limpo da nota">📄 Copiar Texto</button>
         <button class="tool-btn" onclick="duplicateCurrentNote()" title="Duplicar esta nota">📋 Duplicar</button>
         <button class="tool-btn" onclick="exportCurrentNoteMarkdown()" title="Baixar nota como Markdown (.md)">⬇️ .MD</button>
@@ -3510,6 +3521,17 @@ body.theme-100 {
   </main>
 
   <!-- Modal Novo Caderno -->
+  <div class="modal" id="toolkit-modal">
+    <div class="modal-box">
+      <h3 id="toolkit-modal-title">Ferramenta</h3>
+      <p id="toolkit-modal-desc"></p>
+      <div class="toolkit-list" id="toolkit-modal-list"></div>
+      <div class="modal-actions">
+        <button class="btn btn-light" onclick="closeModal('toolkit-modal')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal" id="notebook-modal">
     <div class="modal-box">
       <h3>📁 Novo Caderno</h3>
@@ -4010,6 +4032,7 @@ body.theme-100 {
         attachments: [],
         order: nextTopOrder(),
         orderUpdatedAt: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
       notes.unshift(newNote);
@@ -4067,6 +4090,7 @@ body.theme-100 {
 
       document.getElementById('note-date').textContent = 'Editado em ' + new Date(note.updatedAt).toLocaleString('pt-BR');
       updateStats(note.content);
+      scheduleNoteSnapshot(note);
       persistNote(note);
       renderNotebooks();
       renderTagsCloud();
@@ -4168,6 +4192,7 @@ body.theme-100 {
       const listEl = document.getElementById('notes-list');
       const subActionsEl = document.getElementById('panel-sub-actions');
       const query = document.getElementById('search-input').value.trim().toLowerCase();
+      const parsedQuery = parseSearchQuery(query);
       listEl.innerHTML = '';
 
       // Ações contextuais na barra da lista
@@ -4198,7 +4223,9 @@ body.theme-100 {
         const plain = (n.content || '').replace(/<[^>]*>/g, ' ');
         const attNames = atts.map(a => a.name).join(' ');
         const hay = `${n.title || ''} ${plain} ${n.tags || ''} ${n.notebook || ''} ${attNames}`.toLowerCase();
-        return hay.includes(query);
+        return parsedQuery.exactPhrases.every(t => hay.includes(t))
+          && parsedQuery.includeTerms.every(t => hay.includes(t))
+          && parsedQuery.excludedTerms.every(t => !hay.includes(t));
       });
 
       document.getElementById('visible-notes-count').textContent =
@@ -4223,6 +4250,18 @@ body.theme-100 {
         }
         if (sortMode === 'alpha') {
           return (a.title || 'Nota sem título').localeCompare(b.title || 'Nota sem título', 'pt-BR', { sensitivity: 'base' });
+        }
+        if (sortMode === 'alpha-desc') {
+          return (b.title || 'Nota sem título').localeCompare(a.title || 'Nota sem título', 'pt-BR', { sensitivity: 'base' });
+        }
+        if (sortMode === 'created') {
+          return new Date(b.createdAt || b.updatedAt) - new Date(a.createdAt || a.updatedAt);
+        }
+        if (sortMode === 'attachments') {
+          return (Array.isArray(b.attachments) ? b.attachments.length : 0) - (Array.isArray(a.attachments) ? a.attachments.length : 0);
+        }
+        if (sortMode === 'size') {
+          return estimateNoteSize(b) - estimateNoteSize(a);
         }
         if (sortMode === 'oldest') {
           return new Date(a.updatedAt) - new Date(b.updatedAt);
@@ -4264,7 +4303,7 @@ body.theme-100 {
 
         card.innerHTML = `
           <div class="note-card-top">
-            <h4>${escapeHtml(note.title || 'Nota sem título')}</h4>
+            <h4>${highlightSearch(note.title || 'Nota sem título', parsedQuery)}</h4>
             ${note.trashed
               ? '<span style="font-size:12px;" title="Na lixeira">🗑️</span>'
               : `<div class="card-actions">
@@ -4275,7 +4314,7 @@ body.theme-100 {
                 </div>`
             }
           </div>
-          <p>${escapeHtml(snippet)}</p>
+          <p>${highlightSearch(snippet, parsedQuery)}</p>
           <div class="note-card-footer">
             <div><span class="nb-tag">${escapeHtml(note.notebook || 'Pessoal')}${attBadge}</span>${todoBadge}</div>
             <span>${new Date(note.updatedAt).toLocaleDateString('pt-BR')}</span>
@@ -4718,6 +4757,7 @@ body.theme-100 {
         attachments: [],
         order: nextTopOrder(),
         orderUpdatedAt: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
       notes.unshift(newNote);
@@ -4765,6 +4805,156 @@ body.theme-100 {
       moveNoteInVisibleList(id, visibleIds[swapIdx], direction > 0);
     }
 
+
+    /* ---------- Toolkit: busca avançada, índice, tarefas, dividir, histórico ---------- */
+    function parseSearchQuery(raw) {
+      const exactPhrases = [], excludedTerms = [], includeTerms = [];
+      const cleaned = String(raw || '').replace(/"([^"]+)"/g, (_, phrase) => {
+        if (phrase.trim()) exactPhrases.push(phrase.trim().toLowerCase());
+        return ' ';
+      });
+      cleaned.split(/\s+/).forEach(token => {
+        if (!token) return;
+        if (token.startsWith('-') && token.length > 1) excludedTerms.push(token.slice(1).toLowerCase());
+        else includeTerms.push(token.toLowerCase());
+      });
+      return { exactPhrases, excludedTerms, includeTerms };
+    }
+    function highlightSearch(text, parsed) {
+      const safe = escapeHtml(text);
+      const terms = [...(parsed.exactPhrases || []), ...(parsed.includeTerms || [])].filter(t => t.length > 1);
+      if (!terms.length) return safe;
+      const pattern = terms.sort((a, b) => b.length - a.length)
+        .map(t => escapeHtml(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+      try { return safe.replace(new RegExp('(' + pattern + ')', 'gi'), '<mark>$1</mark>'); }
+      catch { return safe; }
+    }
+    function estimateNoteSize(note) {
+      const att = (Array.isArray(note.attachments) ? note.attachments : []).reduce((acc, a) => acc + (a.size || 0), 0);
+      return (note.title || '').length + (note.content || '').length + att;
+    }
+    function openToolkitModal(title, desc, items) {
+      document.getElementById('toolkit-modal-title').textContent = title;
+      document.getElementById('toolkit-modal-desc').textContent = desc;
+      const list = document.getElementById('toolkit-modal-list');
+      list.innerHTML = '';
+      if (!items.length) list.innerHTML = '<p>Nada por aqui ainda.</p>';
+      items.forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-light';
+        btn.textContent = item.label;
+        btn.onclick = item.onClick;
+        list.appendChild(btn);
+      });
+      openModal('toolkit-modal');
+    }
+    function openNoteOutline() {
+      const editor = document.getElementById('editor-content');
+      const headings = [...editor.querySelectorAll('h1,h2,h3')];
+      openToolkitModal('📑 Índice da nota', headings.length ? 'Toque num título para ir até ele.' : 'Esta nota ainda não tem títulos H1/H2.',
+        headings.map(h => ({
+          label: (h.tagName === 'H3' ? '   • ' : '• ') + (h.textContent.trim() || '(título vazio)'),
+          onClick: () => { closeModal('toolkit-modal'); h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        })));
+    }
+    function reorderChecklist() {
+      const editor = document.getElementById('editor-content');
+      const rows = [...editor.querySelectorAll('.todo-row')];
+      if (!rows.length) { alert('Esta nota não tem tarefas para organizar.'); return; }
+      const isDone = r => { const b = r.querySelector('input[type="checkbox"]'); return Boolean(b && (b.checked || b.hasAttribute('checked'))); };
+      const unchecked = rows.filter(r => !isDone(r));
+      const checked = rows.filter(isDone);
+      // Move só as linhas de tarefa, mantendo o restante do texto onde está:
+      // marcadores guardam os lugares e as tarefas voltam pendentes primeiro.
+      const ordered = [...unchecked, ...checked];
+      const markers = rows.map(row => {
+        const marker = document.createComment('todo-slot');
+        row.parentNode.insertBefore(marker, row);
+        row.remove();
+        return marker;
+      });
+      markers.forEach((marker, i) => { marker.parentNode.insertBefore(ordered[i], marker); marker.remove(); });
+      saveCurrentNote();
+      alert(`☑ Tarefas organizadas: ${unchecked.length} pendente(s) no topo, ${checked.length} concluída(s) no fim.`);
+    }
+    function splitCurrentNote() {
+      if (!currentNoteId) return;
+      const note = notes.find(n => n.id === currentNoteId);
+      if (!note) return;
+      saveCurrentNote();
+      const tmp = document.createElement('div');
+      tmp.innerHTML = sanitizeHtml(note.content || '');
+      const sections = [];
+      let current = null;
+      [...tmp.childNodes].forEach(node => {
+        const isHeading = node.nodeType === 1 && /^(H1|H2)$/.test(node.tagName);
+        if (isHeading) {
+          current = { title: node.textContent.trim() || 'Sem título', html: '' };
+          sections.push(current);
+        } else if (current) {
+          current.html += node.nodeType === 1 ? node.outerHTML : escapeHtml(node.textContent);
+        }
+      });
+      const valid = sections.filter(sec => sec.html.replace(/<[^>]*>/g, '').trim());
+      if (valid.length < 2) { alert('Para dividir, a nota precisa de pelo menos dois títulos H1/H2 com texto embaixo.'); return; }
+      if (!confirm(`Dividir em ${valid.length} notas novas pelos títulos? A nota original continua como está.`)) return;
+      const now = new Date().toISOString();
+      valid.forEach(sec => {
+        const created = {
+          id: Date.now().toString() + Math.random().toString(36).slice(2, 7),
+          title: sec.title,
+          content: sanitizeHtml(sec.html),
+          notebook: note.notebook || 'Pessoal',
+          tags: note.tags || '',
+          starred: false, pinned: false, trashed: false,
+          attachments: [],
+          order: nextTopOrder(), orderUpdatedAt: now,
+          createdAt: now, updatedAt: now
+        };
+        notes.unshift(created);
+        persistNote(created);
+      });
+      renderNotebooks(); renderTagsCloud(); renderNotesList(); updateCounts();
+      alert(`✂️ Pronto: ${valid.length} notas novas criadas a partir dos títulos.`);
+    }
+    const snapshotTimers = {};
+    function scheduleNoteSnapshot(note) {
+      if (!note || note.trashed) return;
+      clearTimeout(snapshotTimers[note.id]);
+      snapshotTimers[note.id] = setTimeout(() => {
+        try {
+          const key = 'aponta_history_' + note.id;
+          const history = JSON.parse(localStorage.getItem(key) || '[]');
+          const last = history[0];
+          if (last && last.title === note.title && last.content === note.content) return;
+          history.unshift({ savedAt: new Date().toISOString(), title: note.title || '', content: note.content || '' });
+          localStorage.setItem(key, JSON.stringify(history.slice(0, 15)));
+        } catch { /* histórico é só deste aparelho; se encher, não atrapalha a nota */ }
+      }, 4000);
+    }
+    function openNoteHistory() {
+      if (!currentNoteId) return;
+      let history = [];
+      try { history = JSON.parse(localStorage.getItem('aponta_history_' + currentNoteId) || '[]'); } catch {}
+      openToolkitModal('🕘 Histórico da nota',
+        history.length ? 'Versões guardadas neste aparelho. Toque para voltar a uma delas (a atual fica guardada também).' : 'Ainda não há versões guardadas desta nota neste aparelho.',
+        history.map(snap => ({
+          label: new Date(snap.savedAt).toLocaleString('pt-BR') + ' — ' + (snap.title || 'Nota sem título'),
+          onClick: () => {
+            if (!confirm('Voltar para esta versão da nota?')) return;
+            const note = notes.find(n => n.id === currentNoteId);
+            if (!note) return;
+            scheduleNoteSnapshot(note);
+            note.title = snap.title;
+            note.content = sanitizeHtml(snap.content);
+            note.updatedAt = new Date().toISOString();
+            persistNote(note);
+            closeModal('toolkit-modal');
+            loadNote(note.id);
+          }
+        })));
+    }
+
     function duplicateCurrentNote() {
       if (!currentNoteId) return;
       const orig = notes.find(n => n.id === currentNoteId);
@@ -4808,7 +4998,13 @@ body.theme-100 {
       tmp.querySelectorAll('p,div,blockquote').forEach(el => { el.textContent = el.textContent + '\n'; });
 
       const title = (note.title || 'Nota sem título').trim();
-      const md = `# ${title}\n\n` +
+      const frontmatter = '---\n' +
+        `titulo: "${title.replace(/"/g, "'")}"\n` +
+        `caderno: "${(note.notebook || 'Pessoal').replace(/"/g, "'")}"\n` +
+        `tags: [${extractNoteTags(note).map(t => '"' + t + '"').join(', ')}]\n` +
+        `criado_em: "${note.createdAt || note.updatedAt || ''}"\n` +
+        `atualizado_em: "${note.updatedAt || ''}"\n---\n\n`;
+      const md = frontmatter + `# ${title}\n\n` +
         `**Caderno:** ${note.notebook || 'Pessoal'} | **Tags:** ${note.tags || 'Nenhuma'} | **Atualizado:** ${new Date(note.updatedAt).toLocaleString('pt-BR')}\n\n---\n\n` +
         tmp.textContent.replace(/\n{3,}/g, '\n\n').trim() + '\n';
 
