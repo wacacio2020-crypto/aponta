@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aponta-v4';
+const CACHE_NAME = 'aponta-v5';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -25,9 +25,16 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return; // Firebase/Google: sempre rede
+  // Página e arquivos do app: rede primeiro (atualização chega), cópia guardada só sem internet.
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      return cachedResponse || fetch(event.request).catch(() => caches.match('./index.html'));
-    })
+    fetch(event.request)
+      .then((response) => {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        return response;
+      })
+      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
   );
 });
