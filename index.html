@@ -1,1 +1,930 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aponta — Notas, Cadernos e Mídias</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#13221A">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2329A366'/%3E%3Cstop offset='100%25' stop-color='%23114B2E'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='118' fill='url(%23g)'/%3E%3Crect x='136' y='112' width='240' height='288' rx='28' fill='%23FCFDFA' fill-opacity='0.96'/%3E%3Crect x='114' y='148' width='36' height='24' rx='12' fill='%238EF0BE'/%3E%3Crect x='114' y='244' width='36' height='24' rx='12' fill='%238EF0BE'/%3E%3Crect x='114' y='340' width='36' height='24' rx='12' fill='%238EF0BE'/%3E%3Cpath d='M192 204h128M192 258h128M192 312h86' stroke='%23185A39' stroke-width='22' stroke-linecap='round'/%3E%3Ccircle cx='356' cy='348' r='54' fill='%231E7E4E'/%3E%3Cpath d='M332 348l16 16 32-34' fill='none' stroke='%23FFFFFF' stroke-width='14' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg-sidebar: #13221A;
+      --bg-sidebar-hover: rgba(255, 255, 255, 0.08);
+      --bg-sidebar-active: rgba(46, 160, 103, 0.24);
+      --bg-list: #F4F7F5;
+      --bg-editor: #FCFDFA;
+      --bg-surface: #FFFFFF;
+      --primary: #1E7E4E;
+      --primary-hover: #16633C;
+      --accent-soft: #E6F4EC;
+      --star-color: #D97706;
+      --danger: #C92A2A;
+      --text-main: #18221D;
+      --text-secondary: #4E5E55;
+      --text-muted: #7B8B82;
+      --border: #E2E9E4;
+      --shadow-sm: 0 1px 3px rgba(19, 34, 26, 0.06);
+      --shadow-md: 0 12px 28px rgba(19, 34, 26, 0.16);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+    }
 
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    }
+
+    body {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      background: var(--bg-editor);
+      color: var(--text-main);
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(78, 94, 85, 0.25); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(78, 94, 85, 0.45); }
+
+    /* Tela de Bloqueio PIN / Biometria */
+    #lock-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #1D3528 0%, #0E1813 100%);
+      color: #F4F7F5;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 20px;
+      text-align: center;
+    }
+    .lock-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(12px);
+      padding: 36px 28px;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: var(--shadow-md);
+    }
+    .lock-badge {
+      width: 56px;
+      height: 56px;
+      border-radius: 15px;
+      background: rgba(46, 160, 103, 0.2);
+      color: #6EE7A8;
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      margin: 0 auto 14px;
+    }
+    #lock-screen input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 22px;
+      text-align: center;
+      letter-spacing: 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(0, 0, 0, 0.25);
+      color: #fff;
+      margin: 18px 0 14px;
+      outline: none;
+    }
+    #lock-screen input:focus { border-color: #4ADE80; }
+
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+    .btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    .btn-ghost {
+      background: transparent;
+      color: inherit;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.08); transform: none; }
+    .btn-light {
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+    .btn-light:hover { background: #EEF3F0; transform: none; }
+    .btn-danger-soft {
+      background: #FFF0F0;
+      color: var(--danger);
+      border: 1px solid #FFD6D6;
+    }
+    .btn-danger-soft:hover { background: #FFE3E3; transform: none; }
+
+    /* Coluna 1: Navegação e Cadernos */
+    .sidebar {
+      width: 255px;
+      min-width: 255px;
+      background: var(--bg-sidebar);
+      color: #E5EDE8;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 14px;
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: #FFFFFF;
+    }
+    .brand-logo-svg {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(46, 160, 103, 0.35);
+      flex-shrink: 0;
+    }
+    .new-note-btn {
+      width: 100%;
+      padding: 11px 14px;
+      background: linear-gradient(135deg, #26935D, #1B7447);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(27, 116, 71, 0.3);
+      transition: all 0.18s ease;
+    }
+    .new-note-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+    .quick-filters {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #8FA398;
+      padding: 18px 8px 8px;
+    }
+    .add-nb-btn {
+      background: none;
+      border: none;
+      color: #98C9AE;
+      font-size: 16px;
+      cursor: pointer;
+      line-height: 1;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .add-nb-btn:hover { background: var(--bg-sidebar-hover); color: #fff; }
+
+    .nav-list {
+      list-style: none;
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .nav-item {
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      color: #D2DDD7;
+      transition: background 0.15s ease;
+    }
+    .nav-item:hover { background: var(--bg-sidebar-hover); color: #fff; }
+    .nav-item.active {
+      background: var(--bg-sidebar-active);
+      color: #79F2B3;
+      font-weight: 600;
+    }
+    .nav-left { display: flex; align-items: center; gap: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .count-pill {
+      font-size: 11px;
+      background: rgba(255, 255, 255, 0.09);
+      color: #B8C7BE;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .sidebar-footer {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .sidebar-footer .full-span { grid-column: span 2; }
+
+    /* Coluna 2: Lista de Notas */
+    .notes-panel {
+      width: 325px;
+      min-width: 300px;
+      background: var(--bg-list);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+    .panel-top {
+      padding: 16px 16px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-surface);
+    }
+    .panel-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .panel-title-row h2 { font-size: 17px; font-weight: 700; color: var(--text-main); }
+    .notes-count-label { font-size: 12px; color: var(--text-muted); }
+
+    .search-box { position: relative; }
+    .search-box input {
+      width: 100%;
+      padding: 9px 12px 9px 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-list);
+      color: var(--text-main);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .search-box input:focus {
+      border-color: var(--primary);
+      background: var(--bg-surface);
+    }
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 13px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .notes-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .note-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: var(--shadow-sm);
+    }
+    .note-card:hover {
+      border-color: #C7D7CE;
+      transform: translateY(-1px);
+    }
+    .note-card.active {
+      background: var(--accent-soft);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .note-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .note-card h4 {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .star-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 15px;
+      color: #CBD5CE;
+      line-height: 1;
+      padding: 0 2px;
+    }
+    .star-btn.starred { color: var(--star-color); }
+    .note-card p {
+      font-size: 12.8px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .note-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .nb-tag {
+      background: #EEF3F0;
+      color: var(--text-secondary);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-weight: 500;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      font-size: 13.5px;
+    }
+
+    /* Coluna 3: Editor */
+    .editor-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-editor);
+      min-width: 0;
+    }
+    .toolbar {
+      padding: 10px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-surface);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tool-btn {
+      background: var(--bg-editor);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .tool-btn:hover {
+      background: var(--accent-soft);
+      border-color: #B7DEC8;
+      color: var(--primary);
+    }
+    .tool-btn-drive {
+      background: #EEF6FF;
+      border-color: #BFDBFE;
+      color: #1D4ED8;
+      font-weight: 600;
+    }
+    .tool-btn-drive:hover {
+      background: #DBEAFE;
+      border-color: #93C5FD;
+      color: #1E40AF;
+    }
+    .tool-divider {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+      margin: 0 3px;
+    }
+    .toolbar-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sync-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--primary);
+    }
+
+    .editor-container {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 36px 24px;
+    }
+    #note-title {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      color: var(--text-main);
+      outline: none;
+      margin-bottom: 12px;
+    }
+    #note-title::placeholder { color: #A6B5AC; }
+
+    .meta-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+    .meta-select, .meta-tags-input {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 12px;
+      outline: none;
+    }
+    .meta-select:focus, .meta-tags-input:focus { border-color: var(--primary); }
+    .meta-tags-input { width: 185px; }
+
+    /* Galeria de Anexos (Google Drive + Mídias/PDFs) */
+    .attachments-section {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding: 12px 14px;
+      background: #F4F7F5;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+    .attachments-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .attachments-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 8px;
+    }
+    .attachment-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+    .att-info {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .att-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .att-meta { min-width: 0; }
+    .att-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .att-sub { font-size: 11px; color: var(--text-muted); }
+    .att-actions { display: flex; gap: 4px; flex-shrink: 0; }
+
+    /* Leitor Integrado de Mídia / PDF / Vídeo / Áudio */
+    .media-viewer-box {
+      display: none;
+      flex-direction: column;
+      margin-bottom: 18px;
+      border: 1px solid #C7D7CE;
+      border-radius: var(--radius-md);
+      background: #101A15;
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+    }
+    .media-viewer-bar {
+      background: #17271F;
+      color: #E5EDE8;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .media-viewer-title {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .media-viewer-stage {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0B120E;
+    }
+    .media-viewer-stage video {
+      width: 100%;
+      max-height: 460px;
+      background: #000;
+    }
+    .media-viewer-stage audio {
+      width: 92%;
+      margin: 26px 0;
+    }
+    .media-viewer-stage iframe {
+      width: 100%;
+      height: 520px;
+      border: none;
+      background: #fff;
+    }
+    .media-viewer-stage img {
+      max-width: 100%;
+      max-height: 480px;
+      object-fit: contain;
+    }
+
+    #editor-content {
+      flex: 1;
+      min-height: 220px;
+      outline: none;
+      font-size: 16px;
+      line-height: 1.7;
+      color: var(--text-main);
+    }
+    #editor-content blockquote {
+      border-left: 3px solid var(--primary);
+      padding-left: 14px;
+      margin: 10px 0;
+      color: var(--text-secondary);
+      background: #F5F9F6;
+      padding-top: 6px;
+      padding-bottom: 6px;
+      border-radius: 0 6px 6px 0;
+    }
+    #editor-content ul, #editor-content ol { padding-left: 22px; margin: 8px 0; }
+    .todo-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 6px 0;
+    }
+    .todo-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .editor-statusbar {
+      padding: 9px 24px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    #upload-toast {
+      display: none;
+      position: fixed;
+      bottom: 48px;
+      right: 24px;
+      background: #13221A;
+      color: #fff;
+      padding: 13px 18px;
+      border-radius: 12px;
+      box-shadow: var(--shadow-md);
+      z-index: 3000;
+      font-size: 13px;
+      min-width: 260px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255,255,255,0.18);
+      border-radius: 999px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #4ADE80;
+      transition: width 0.2s ease;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(14, 24, 19, 0.55);
+      backdrop-filter: blur(3px);
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      padding: 16px;
+    }
+    .modal-box {
+      background: var(--bg-surface);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      width: 100%;
+      max-width: 460px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border);
+    }
+    .modal-box h3 { font-size: 18px; color: var(--text-main); margin-bottom: 6px; }
+    .modal-box p { font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; }
+    .modal-box label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-top: 14px;
+      margin-bottom: 5px;
+      color: var(--text-main);
+    }
+    .modal-box input, .modal-box textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-main);
+      background: var(--bg-editor);
+      outline: none;
+    }
+    .modal-box input:focus, .modal-box textarea:focus { border-color: var(--primary); }
+    .modal-actions {
+      margin-top: 20px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 900px) {
+      body { flex-direction: column; overflow: auto; height: auto; min-height: 100vh; }
+      .sidebar {
+        width: 100%;
+        min-width: 0;
+        padding: 12px 14px;
+      }
+      .brand-row { padding-bottom: 10px; }
+      .quick-filters, .section-header, .nav-list {
+        flex-direction: row;
+        overflow-x: auto;
+        margin-top: 6px;
+        padding: 0 0 6px;
+        gap: 6px;
+      }
+      .nav-item { white-space: nowrap; padding: 7px 11px; }
+      .sidebar-footer { grid-template-columns: repeat(3, 1fr); }
+      .notes-panel {
+        width: 100%;
+        min-width: 0;
+        max-height: 250px;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .editor-container { padding: 18px 16px; }
+      #note-title { font-size: 22px; }
+      .toolbar { padding: 8px 14px; }
+      .toolbar-right { margin-left: 0; width: 100%; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Tela de Bloqueio PIN / Biometria -->
+  <div id="lock-screen">
+    <div class="lock-card">
+      <div class="lock-badge">🔒</div>
+      <h3>Aponta Protegido</h3>
+      <p style="color:#B8C7BE; margin-top:4px;">Digite seu PIN para acessar suas notas</p>
+      <input type="password" id="pin-input" maxlength="6" placeholder="••••••" onkeydown="if(event.key==='Enter') unlockWithPin()">
+      <div style="display:flex; gap:8px;">
+        <button class="btn" style="flex:1;" onclick="unlockWithPin()">Desbloquear</button>
+        <button class="btn" style="background:#2563EB;" onclick="unlockWithBiometrics()">👆 Biometria</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de Upload Google Drive -->
+  <div id="upload-toast">
+    <div id="upload-toast-label">Enviando para o Google Drive...</div>
+    <div class="progress-track"><div class="progress-fill" id="upload-progress-bar"></div></div>
+  </div>
+
+  <!-- Coluna 1: Navegação e Cadernos -->
+  <aside class="sidebar">
+    <div class="brand-row">
+      <div class="brand">
+        <svg class="brand-logo-svg" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="apontaGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#29A366"/>
+              <stop offset="100%" stop-color="#114B2E"/>
+            </linearGradient>
+          </defs>
+          <rect width="512" height="512" rx="118" fill="url(#apontaGrad)"/>
+          <rect x="136" y="112" width="240" height="288" rx="28" fill="#FCFDFA" fill-opacity="0.96"/>
+          <rect x="114" y="148" width="36" height="24" rx="12" fill="#8EF0BE"/>
+          <rect x="114" y="244" width="36" height="24" rx="12" fill="#8EF0BE"/>
+          <rect x="114" y="340" width="36" height="24" rx="12" fill="#8EF0BE"/>
+          <path d="M192 204h128M192 258h128M192 312h86" stroke="#185A39" stroke-width="22" stroke-linecap="round"/>
+          <circle cx="356" cy="348" r="54" fill="#1E7E4E"/>
+          <path d="M332 348l16 16 32-34" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Aponta</span>
+      </div>
+    </div>
+
+    <button class="new-note-btn" onclick="createNewNote()">
+      <span>＋</span>
+      <span>Nova Nota</span>
+    </button>
+
+    <div class="quick-filters">
+      <div class="nav-item active" id="filter-all" onclick="setFilter('all', 'Todas as Notas')">
+        <span class="nav-left">🗂️ Todas as Notas</span>
+        <span class="count-pill" id="count-all">0</span>
+      </div>
+      <div class="nav-item" id="filter-starred" onclick="setFilter('starred', 'Favoritas')">
+        <span class="nav-left">⭐ Favoritas</span>
+        <span class="count-pill" id="count-starred">0</span>
+      </div>
+      <div class="nav-item" id="filter-media" onclick="setFilter('media', 'Com Mídias / PDFs')">
+        <span class="nav-left">🎬 Mídias e PDFs</span>
+        <span class="count-pill" id="count-media">0</span>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <span>Meus Cadernos</span>
+      <button class="add-nb-btn" title="Novo caderno" onclick="openModal('notebook-modal')">＋</button>
+    </div>
+
+    <ul class="nav-list" id="notebook-list"></ul>
+
+    <div class="sidebar-footer">
+      <button class="btn btn-ghost" onclick="openModal('cloud-modal')" title="Sincronização na nuvem">☁️ Nuvem</button>
+      <button class="btn btn-ghost" onclick="openModal('drive-modal')" title="Google Drive API (400 GB)">📁 Drive API</button>
+      <button class="btn btn-ghost" onclick="openModal('security-modal')" title="PIN e Biometria">🔐 Cofre</button>
+      <button class="btn btn-ghost" onclick="exportBackup()" title="Baixar backup JSON">💾 Backup</button>
+      <button class="btn btn-ghost full-span" onclick="document.getElementById('import-file').click()" title="Restaurar backup JSON">📥 Importar Backup</button>
+      <input type="file" id="import-file" accept=".json" style="display:none;" onchange="importBackup(event)">
+    </div>
+  </aside>
+
+  <!-- Coluna 2: Lista de Notas -->
+  <section class="notes-panel">
+    <div class="panel-top">
+      <div class="panel-title-row">
+        <h2 id="current-view-title">Todas as Notas</h2>
+        <span class="notes-count-label" id="visible-notes-count">0 notas</span>
+      </div>
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Buscar por título, texto, anexo ou #tag..." oninput="renderNotesList()">
+      </div>
+    </div>
+
+    <div class="notes-list" id="notes-list"></div>
+  </section>
+
+  <!-- Coluna 3: Editor + Leitor Integrado -->
+  <main class="editor-panel">
+    <div class="toolbar">
+      <button class="tool-btn" onclick="execCmd('bold')" title="Negrito"><b>B</b></button>
+      <button class="tool-btn" onclick="execCmd('italic')" title="Itálico"><i>I</i></button>
+      <button class="tool-btn" onclick="execCmd('underline')" title="Sublinhado"><u>U</u></button>
+      <button class="tool-btn" onclick="execCmd('strikeThrough')" title="Riscado"><s>S</s></button>
+      <button class="tool-btn" onclick="highlightSelection()" title="Marcar texto">🖍️ Marca</button>
+      <div class="tool-divider"></div>
+      <button class="tool-btn" onclick="execCmd('insertUnorderedList')" title="Lista">• Lista</button>
+      <button class="tool-btn" onclick="execCmd('insertOrderedList')" title="Lista numerada">1. Lista</button>
+      <button class="tool-btn" onclick="insertTodo()" title="Checklist">☑ Tarefa</button>
+      <button class="tool-btn" onclick="execCmd('formatBlock', 'blockquote')" title="Citação">❝ Citar</button>
+      <div class="tool-divider"></div>
+      <button class="tool-btn tool-btn-drive" onclick="triggerDriveUpload()" title="Enviar áudio, vídeo, PDF ou arquivo grande para o Google Drive">📎 Anexar (Drive)</button>
+      <button class="tool-btn" onclick="openModal('link-media-modal')" title="Vincular arquivo já existente no Google Drive ou URL">🔗 Link Mídia/Drive</button>
+      <input type="file" id="drive-file-input" style="display:none;" multiple onchange="handleDriveFileSelect(event)">
+
+      <div class="toolbar-right">
+        <button class="tool-btn" onclick="forceSyncNow()" title="Sincronizar agora com a nuvem">🔄 Sincronizar</button>
+        <span class="sync-pill" id="sync-status">● Local</span>
+        <button class="btn btn-danger-soft" onclick="deleteCurrentNote()" title="Excluir nota">🗑️ Excluir</button>
+      </div>
+    </div>
+
+    <div class="editor-container">
+      <input type="text" id="note-title" placeholder="Título da sua nota..." oninput="saveCurrentNote()">
+
+      <div class="meta-bar">
+        <span>Caderno:</span>
+        <select class="meta-select" id="note-notebook" onchange="saveCurrentNote()"></select>
+
+        <span>Tags:</span>
+        <input type="text" class="meta-tags-input" id="note-tags" placeholder="#ideia, #video, #pdf" oninput="saveCurrentNote()">
+
+        <span id="note-date" style="margin-left:auto;"></span>
+      </div>
+
+      <!-- Leitor Integrado de Áudio, Vídeo, PDFs e Imagens -->
+      <div class="media-viewer-box" id="media-viewer-box">
+        <div class="media-viewer-bar">
+          <span class="media-viewer-title" id="media-viewer-title">Reprodutor</span>
+          <div style="display:flex; gap:8px;">
+            <a id="media-viewer-external" href="#" target="_blank" rel="noopener" class="btn btn-ghost" style="padding:4px 10px; font-size:12px; text-decoration:none;">↗ Abrir fora</a>
+            <button class="btn btn-ghost" style="padding:4px 10px; font-size:12px;" onclick="closeMediaViewer()">✕ Fechar</button>
+          </div>
+        </div>
+        <div class="media-viewer-stage" id="media-viewer-stage"></div>
+      </div>
+
+      <!-- Lista de Anexos Vinculados à Nota -->
+      <div class="attachments-section" id="attachments-section">
+        <div class="attachments-header">
+          <span id="attachments-title">📎 Anexos e Mídias da Nota</span>
+          <span style="font-weight:400; color:var(--text-muted);">Clique em ▶
