@@ -6,27 +6,25 @@ para sincronizar as notas, mostrar sua foto, nome e e-mail na barra lateral e
 guardar anexos grandes no seu Drive. Nada aqui é pago: use o plano gratuito
 (Spark). Se pedirem cartão ou plano Blaze, pare — não precisa.
 
-O que você precisa fazer manualmente nos consoles é só isto:
+A configuração do seu projeto Firebase **`aponta-c3e73`** e o Client ID
+do Drive já vêm embutidos no Aponta. Você não precisa copiar nem colar
+nada disso em cada aparelho. As telas **☁️ Nuvem** e **📁 Drive**
+continuam aceitando trocar, só para o caso de um dia você querer mudar
+de projeto; apagar o campo e salvar volta para o valor embutido.
 
-1. criar o projeto Firebase gratuito e copiar a configuração;
-2. ativar o login com Google e autorizar o domínio do Aponta;
-3. criar o Firestore e colar as regras travadas;
-4. ativar a Google Drive API e criar o Client ID do Drive.
+Os passos manuais nos consoles já foram feitos por você: login com
+Google ativado, domínio do Aponta autorizado, Firestore criado com as
+regras travadas publicadas, Google Drive API ativada e Client ID do
+Drive criado. As seções abaixo ficam como referência, caso um dia
+precise conferir ou refazer algum passo.
 
-Sem esses passos, o Aponta continua local e nada sai do aparelho.
-
-## 1. Criar o projeto no Firebase
+## 1. Conferir o projeto no Firebase
 
 1. Abra https://console.firebase.google.com e entre com a sua conta Google.
-2. Toque em **Adicionar projeto**, nomeie de `aponta` (ou parecido) e crie.
-   Confira o nome do projeto no topo antes de cada passo — há projetos
-   parecidos e é fácil mexer no projeto errado.
-3. Dentro do projeto, toque no ícone **</>** (Web), registre o aplicativo
-   com o apelido `Aponta` e copie a configuração que aparece (o bloco com
-   `apiKey`, `authDomain`, `projectId` etc.). Pode colar do jeito que o
-   console mostra, mesmo se vier como `const firebaseConfig = { ... }`.
-4. Não troque o `authDomain`: deixe o que o Firebase mostrar
-   (normalmente termina em `.firebaseapp.com`).
+2. Abra o projeto **`aponta-c3e73`**. Confira esse ID no topo antes de
+   cada passo — há projetos parecidos e é fácil mexer no projeto errado.
+3. Não precisa registrar outro aplicativo web nem copiar a configuração:
+   ela já está embutida no Aponta.
 
 ## 2. Ligar o login com Google
 
@@ -39,8 +37,7 @@ Sem esses passos, o Aponta continua local e nada sai do aparelho.
    (sem `https://` e sem o caminho `/aponta/`). Se não estiver, adicione.
 4. Se aparecer erro de URI de redirecionamento no Google Cloud, confira no
    cliente **Web client (auto created by Google Service)** se existe a URI
-   `https://SEU-PROJETO.firebaseapp.com/__/auth/handler`, trocando
-   `SEU-PROJETO` pelo ID do seu projeto Firebase.
+   `https://aponta-c3e73.firebaseapp.com/__/auth/handler`.
 
 ## 3. Criar o banco e travar as regras
 
@@ -80,22 +77,21 @@ Sem esses passos, o Aponta continua local e nada sai do aparelho.
 ## 5. Conectar dentro do Aponta
 
 1. Abra o Aponta e desbloqueie com seu PIN (o Google nunca fica na entrada).
-2. Toque em **☁️ Nuvem**, cole a configuração do Firebase (passo 1.3),
-   toque em **Salvar configuração** e depois em
-   **Conectar Google para sincronizar**. Entre com a sua conta na
-   janelinha do Google.
+2. Toque em **☁️ Conectar Google** na barra lateral (ou em **☁️ Nuvem** →
+   **Conectar Google para sincronizar**) e entre com a sua conta na
+   janelinha do Google. Não precisa colar configuração nenhuma.
 3. Confira na barra lateral: sua **foto, nome, e-mail** e o estado
    **“Sincronizado agora”** com a hora. O botão **🔄 Sincronizar agora**
    força uma sincronização na hora.
-4. Para anexos no Drive: toque em **📁 Drive**, cole o Client ID
-   (passo 4.6), toque em **Salvar Client ID** e depois em
-   **🩺 Testar o Drive agora**. Tem que aparecer sua conta e a pasta
+4. Para anexos no Drive: toque em **📁 Drive** e depois em
+   **🩺 Testar o Drive agora** — o Client ID já vem embutido, não
+   precisa colar nada. Tem que aparecer sua conta e a pasta
    **Aponta** pronta.
-5. Em outro aparelho: crie um PIN qualquer na primeira abertura, cole a
-   mesma configuração, conecte o Google do mesmo jeito — o PIN da sua
+5. Em outro aparelho: crie um PIN qualquer na primeira abertura e conecte
+   o Google do mesmo jeito — a configuração já vem embutida, o PIN da sua
    conta passa a valer e o aparelho bloqueia para você entrar com ele.
    A biometria é de cada aparelho: registre em **🔐 Cofre** em cada um.
-   O Client ID do Drive também precisa ser colado em cada aparelho.
+   O Client ID do Drive também já vem embutido.
 
 ## Como ficam os arquivos
 
@@ -122,5 +118,7 @@ Sem esses passos, o Aponta continua local e nada sai do aparelho.
 - O backup é um arquivo comum, sem senha, mesmo no Drive. Ele fica
   protegido pela sua conta Google, sem link público.
 - Nunca coloque nota, senha, chave ou segredo dentro do repositório do
-  GitHub. A configuração do Firebase e o Client ID ficam só no aparelho,
-  colados por você dentro do Aponta.
+  GitHub. A configuração pública do Firebase `aponta-c3e73` e o Client
+  ID público do Drive já vêm embutidos no Aponta; nenhum dos dois é
+  senha, e o segredo do cliente OAuth não é usado nem deve ser
+  compartilhado.

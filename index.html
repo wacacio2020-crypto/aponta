@@ -868,7 +868,7 @@
         <div class="account-meta">
           <div class="account-name" id="account-name">Google não conectado</div>
           <div class="account-email" id="account-email">Toque em conectar para sincronizar</div>
-          <div class="account-sync" id="account-sync-status">● Somente neste aparelho</div>
+          <div class="account-sync" id="account-sync-status">● Google não conectado</div>
         </div>
       </div>
       <div class="account-actions">
@@ -1011,7 +1011,7 @@
       <p id="drive-account-status" style="margin-top:8px; font-weight:600;">Drive: aguardando configuração</p>
       <label>Google OAuth Client ID:</label>
       <input type="text" id="google-client-id-input" placeholder="123456789-xxxx.apps.googleusercontent.com">
-      <p style="margin-top:8px;">O Client ID vem do seu projeto no Google Cloud, com a Google Drive API ativada. O passo a passo está no arquivo <strong>FIREBASE_SETUP.md</strong>. Sem ele, anexo grande não sai deste aparelho.</p>
+      <p style="margin-top:8px;">O Client ID do seu projeto no Google Cloud já vem embutido no Aponta — não precisa colar em cada aparelho. O campo acima só serve para trocar um dia, se quiser; apagar o campo e salvar volta para o Client ID embutido.</p>
       <div class="modal-actions">
         <button class="btn btn-light" onclick="closeModal('drive-modal')">Fechar</button>
         <button class="btn btn-light" onclick="saveGoogleDriveConfig()">Salvar Client ID</button>
@@ -1025,17 +1025,17 @@
   <div class="modal" id="cloud-modal">
     <div class="modal-box">
       <h3>☁️ Sincronização em Nuvem</h3>
-      <p>Conecte seu projeto gratuito do <strong>Firebase</strong> para sincronizar. O Google fica só aqui dentro, depois de desbloquear, e só a sua conta pode sincronizar. Sem conectar, nada sai deste aparelho.</p>
+      <p>A configuração do seu projeto Firebase <strong>aponta-c3e73</strong> já vem embutida no Aponta. O Google fica só aqui dentro, depois de desbloquear, e só a sua conta pode sincronizar. Sem conectar, nada sai deste aparelho.</p>
       <div class="account-row" style="margin-top:12px;">
         <div class="account-avatar" id="cloud-account-avatar"><span id="cloud-account-initial">G</span></div>
         <div class="account-meta">
           <div class="account-name" id="cloud-account-name" style="color:var(--text-main);">Google não conectado</div>
           <div class="account-email" id="cloud-account-email" style="color:var(--text-secondary);">Nenhuma conta conectada</div>
-          <div class="account-sync" id="cloud-sync-status" style="color:var(--primary);">● Somente neste aparelho</div>
+          <div class="account-sync" id="cloud-sync-status" style="color:var(--primary);">● Google não conectado</div>
         </div>
       </div>
       <p id="cloud-account-status" style="margin-top:8px; font-weight:600;">Conta Google: não conectada</p>
-      <label>Configuração Firebase (JSON):</label>
+      <label>Configuração Firebase em uso (só troque se quiser usar outro projeto):</label>
       <textarea id="firebase-config-input" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
       <div class="modal-actions">
         <button class="btn btn-light" onclick="closeModal('cloud-modal')">Fechar</button>
@@ -1113,7 +1113,7 @@
     let driveAccountEmail = '';
     let syncPendingWrites = 0;
     let lastSyncAt = null;
-    let syncStateText = '● Somente neste aparelho';
+    let syncStateText = '● Google não conectado';
     let authListenerReady = false;
     let metaUnsub = null;
     let currentViewerBlobUrl = null;
@@ -1129,6 +1129,15 @@
     let inactivityTimerId = null;
     let inactivityMonitorReady = false;
     const ALLOWED_EMAIL = 'wacacio2020@gmail.com';
+    const DEFAULT_GOOGLE_CLIENT_ID = '115941660946-2508iai80hbcttdc28rc787mhfdkbp8e.apps.googleusercontent.com';
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBLLYimDJNRXaokj7VRudWcaXfcO8k6-qA",
+      authDomain: "aponta-c3e73.firebaseapp.com",
+      projectId: "aponta-c3e73",
+      storageBucket: "aponta-c3e73.firebasestorage.app",
+      messagingSenderId: "115941660946",
+      appId: "1:115941660946:web:989bc4ffb27f0613927bcb"
+    };
 
     window.onload = async () => {
       await migratePlainPin();
@@ -1378,13 +1387,13 @@
         `${words} ${words === 1 ? 'palavra' : 'palavras'} • ${chars} ${chars === 1 ? 'caractere' : 'caracteres'}`;
     }
 
-    function driveClientId() { return (localStorage.getItem('aponta_google_client_id') || '').trim(); }
+    function driveClientId() { return (localStorage.getItem('aponta_google_client_id') || '').trim() || DEFAULT_GOOGLE_CLIENT_ID; }
     function updateDriveStatus(text) {
       const el = document.getElementById('drive-account-status');
       if (!el) return;
       el.textContent = text || (driveAccountEmail
         ? 'Drive conectado: ' + driveAccountEmail + ' • pasta Aponta'
-        : (driveClientId() ? 'Drive: Client ID salvo. Toque em “Testar o Drive agora”.' : 'Drive: aguardando o Client ID'));
+        : 'Drive: pronto para testar. Toque em “Testar o Drive agora”.');
     }
     function saveGoogleDriveConfig() {
       let clientId = document.getElementById('google-client-id-input').value.trim();
@@ -1394,11 +1403,13 @@
         alert('Esse Client ID não parece certo: ele termina com .apps.googleusercontent.com. Confira o que você colou.');
         return;
       }
-      if (clientId) localStorage.setItem('aponta_google_client_id', clientId);
+      if (clientId && clientId !== DEFAULT_GOOGLE_CLIENT_ID) localStorage.setItem('aponta_google_client_id', clientId);
       else { localStorage.removeItem('aponta_google_client_id'); googleAccessToken = null; driveFolderId = null; driveAccountEmail = ''; }
-      document.getElementById('google-client-id-input').value = clientId;
+      document.getElementById('google-client-id-input').value = driveClientId();
       updateDriveStatus();
-      alert(clientId ? 'Client ID do Google Drive salvo! Agora toque em “🩺 Testar o Drive agora”.' : 'Client ID removido.');
+      alert(clientId && clientId !== DEFAULT_GOOGLE_CLIENT_ID
+        ? 'Client ID do Google Drive salvo! Agora toque em “🩺 Testar o Drive agora”.'
+        : 'Voltou para o Client ID embutido do Aponta. Agora toque em “🩺 Testar o Drive agora”.');
     }
     function triggerDriveUpload() {
       if (!currentNoteId) createNewNote();
@@ -2145,15 +2156,29 @@
       return (db && cloudUser) ? db.collection('users').doc(cloudUser.uid).collection('notes') : null;
     }
     function firebaseConfig() {
-      try { return JSON.parse(localStorage.getItem('aponta_firebase')); } catch { return null; }
+      try {
+        const saved = JSON.parse(localStorage.getItem('aponta_firebase'));
+        if (saved && saved.apiKey && saved.authDomain && saved.projectId) return saved;
+      } catch {}
+      return { ...DEFAULT_FIREBASE_CONFIG };
     }
     function ensureFirebase() {
       const config = firebaseConfig();
       if (!config || !config.apiKey || !config.authDomain || !config.projectId) return false;
-      if (!firebase.apps.length) firebase.initializeApp(config);
-      db = firebase.firestore();
-      auth = firebase.auth();
-      return true;
+      if (!window.firebase || !firebase.initializeApp || !firebase.auth || !firebase.firestore) return false;
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(config);
+        db = firebase.firestore();
+        auth = firebase.auth();
+        return true;
+      } catch {
+        db = null;
+        auth = null;
+        return false;
+      }
+    }
+    function firebaseUnavailableMessage() {
+      return 'Não consegui carregar o Firebase agora. Confira a internet e tente de novo. Suas notas continuam neste aparelho.';
     }
     function setSyncStatus(text) {
       syncStateText = text;
@@ -2198,12 +2223,11 @@
       if (el) el.textContent = cloudUser ? 'Conta Google conectada: ' + cloudUser.email : 'Conta Google: não conectada';
       const dc = document.getElementById('cloud-disconnect-btn');
       if (dc) dc.style.display = cloudUser ? '' : 'none';
-      if (!cloudUser) setSyncStatus(firebaseConfig() ? '● Google não conectado' : '● Somente neste aparelho');
+      if (!cloudUser) setSyncStatus('● Google não conectado');
       else if (syncPendingWrites > 0) setSyncStatus('⏳ Pendente — sincronizando…');
       else if (!lastSyncAt) setSyncStatus('☁️ Conectado — sincronizando…');
     }
     function connectGoogleFromSidebar() {
-      if (!firebaseConfig()) { openModal('cloud-modal'); alert('Primeiro cole a configuração do Firebase nesta tela. O passo a passo está no arquivo FIREBASE_SETUP.md. Depois toque em “Conectar Google para sincronizar”.'); return; }
       if (cloudUser) { openModal('cloud-modal'); return; }
       connectGoogle();
     }
@@ -2286,7 +2310,8 @@
     }
     async function connectGoogle() {
       if (!ensureFirebase()) {
-        alert('Primeiro cole a configuração do Firebase acima e toque em "Salvar configuração". O passo a passo está no arquivo FIREBASE_SETUP.md.');
+        setSyncStatus('⚠️ Firebase não carregou — confira a internet');
+        alert(firebaseUnavailableMessage());
         return;
       }
       try {
@@ -2310,7 +2335,10 @@
           alert('A janelinha do Google foi bloqueada ou fechada. Tente de novo e permita a janela.');
         } else if (err.code === 'auth/unauthorized-domain') {
           setSyncStatus('⚠️ Domínio não autorizado no Firebase');
-          alert('Este domínio ainda não está autorizado no Firebase. Em Authentication → Configurações → Domínios autorizados, adicione o domínio onde o Aponta está publicado. Passo a passo no FIREBASE_SETUP.md.');
+          alert('Este domínio ainda não está autorizado no Firebase. Em Authentication → Configurações → Domínios autorizados, adicione wacacio2020-crypto.github.io. Passo a passo no FIREBASE_SETUP.md.');
+        } else if (err.code === 'auth/operation-not-allowed' || err.code === 'auth/configuration-not-found') {
+          setSyncStatus('⚠️ Login Google ainda não ativado no Firebase');
+          alert('O login com Google ainda não está ativado no projeto aponta-c3e73. No console do Firebase: Authentication → Começar → Método de login → Google → ativar e salvar. Depois tente conectar de novo. Suas notas continuam neste aparelho.');
         } else cloudError('conectar o Google', err);
       }
     }
@@ -2323,7 +2351,7 @@
     }
     async function forgotPin() {
       if (!ensureFirebase()) {
-        alert('Sem a nuvem configurada não há como recuperar o PIN neste aparelho. Se você já conectou o Google em outro aparelho, configure a nuvem por lá. Sem isso, o caminho é apagar os dados do site neste aparelho — e as notas só deste aparelho se perdem.');
+        lockMessage(firebaseUnavailableMessage());
         return;
       }
       try {
@@ -2358,7 +2386,7 @@
     function persistNote(note) {
       saveLocalNotes();
       const ref = userNotesRef();
-      if (!ref || !note) { if (!cloudUser) setSyncStatus(firebaseConfig() ? '● Google não conectado' : '● Somente neste aparelho'); return; }
+      if (!ref || !note) { if (!cloudUser) setSyncStatus('● Google não conectado'); return; }
       if (noteCloudSize(note) > 950000) {
         setSyncStatus('⚠️ Nota grande demais para a nuvem');
         alert('⚠️ Esta nota passou do tamanho que a nuvem aceita. Anexo maior que 100 KB precisa ir para o Drive. A nota continua neste aparelho.');
@@ -2373,13 +2401,8 @@
     async function forceSyncNow() {
       const ref = userNotesRef();
       if (!ref) {
-        if (!firebaseConfig()) {
-          openModal('cloud-modal');
-          alert('Para sincronizar, primeiro cole a configuração do Firebase nesta tela e conecte o Google. Passo a passo no FIREBASE_SETUP.md.');
-        } else {
-          openModal('cloud-modal');
-          alert('Toque em “Conectar Google para sincronizar” e entre com a sua conta.');
-        }
+        openModal('cloud-modal');
+        alert('Toque em “Conectar Google para sincronizar” e entre com a sua conta.');
         return;
       }
       setSyncStatus('⏳ Sincronizando agora…');
@@ -2405,9 +2428,13 @@
     function saveCloudConfig() {
       const val = document.getElementById('firebase-config-input').value.trim();
       if (!val) {
+        const hadApps = window.firebase && firebase.apps.length;
         localStorage.removeItem('aponta_firebase');
-        alert('Configuração removida. Recarregue a página para desligar a nuvem de vez.');
-        closeModal('cloud-modal');
+        document.getElementById('firebase-config-input').value = JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2);
+        alert(hadApps
+          ? 'Voltou para a configuração embutida do projeto aponta-c3e73. Recarregue a página para usar essa configuração.'
+          : 'Voltou para a configuração embutida do projeto aponta-c3e73. Agora toque em “Conectar Google para sincronizar”.');
+        if (!hadApps) initCloud();
         return;
       }
       const config = parseFirebaseConfigInput(val);
@@ -2454,10 +2481,10 @@
 
     function openModal(id) {
       if (id === 'cloud-modal') {
-        document.getElementById('firebase-config-input').value = localStorage.getItem('aponta_firebase') || '';
+        document.getElementById('firebase-config-input').value = JSON.stringify(firebaseConfig(), null, 2);
       }
       if (id === 'drive-modal') {
-        document.getElementById('google-client-id-input').value = localStorage.getItem('aponta_google_client_id') || '';
+        document.getElementById('google-client-id-input').value = driveClientId();
         updateDriveStatus();
       }
       if (id === 'cloud-modal') updateCloudStatus();
