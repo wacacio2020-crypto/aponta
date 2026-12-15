@@ -30,6 +30,31 @@
       --radius-md: 12px;
     }
 
+    /* Cores derivadas do tema ativo: tudo acompanha o tema, nada de verde fixo */
+    body {
+      --primary-btn: var(--primary);
+      --primary-btn-hover: var(--primary-hover);
+      --on-primary: #FFFFFF;
+      --primary-text: var(--primary);
+      --sidebar-accent: var(--primary);
+      --bg-sidebar-active: color-mix(in srgb, var(--primary) 26%, transparent);
+      --sidebar-text: color-mix(in srgb, #FFFFFF 88%, var(--primary));
+      --sidebar-text-soft: color-mix(in srgb, #FFFFFF 72%, var(--bg-sidebar));
+      --sidebar-muted: color-mix(in srgb, #FFFFFF 60%, var(--bg-sidebar));
+      --accent-border: color-mix(in srgb, var(--primary) 42%, var(--border));
+      --surface-hover: color-mix(in srgb, var(--primary) 7%, var(--bg-surface));
+      --danger-soft-bg: color-mix(in srgb, var(--danger) 10%, var(--bg-surface));
+      --danger-soft-border: color-mix(in srgb, var(--danger) 32%, var(--border));
+      --warning: #D97706;
+      --warning-soft-bg: color-mix(in srgb, var(--warning) 13%, var(--bg-surface));
+      --warning-soft-border: color-mix(in srgb, var(--warning) 42%, var(--border));
+      --warning-text: color-mix(in srgb, var(--warning) 62%, var(--text-main));
+      --shadow-sm: 0 1px 3px color-mix(in srgb, var(--bg-sidebar) 14%, transparent);
+      --shadow-md: 0 12px 28px color-mix(in srgb, var(--bg-sidebar) 34%, transparent);
+    }
+    ::selection { background: color-mix(in srgb, var(--primary) 30%, transparent); color: var(--text-main); }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -48,15 +73,15 @@
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(78, 94, 85, 0.25); border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(78, 94, 85, 0.45); }
+    ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text-muted) 45%, transparent); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--text-muted) 70%, transparent); }
 
     /* Tela de Bloqueio PIN / Biometria */
     #lock-screen {
       position: fixed;
       inset: 0;
-      background: radial-gradient(circle at top, #1D3528 0%, #0E1813 100%);
-      color: #F4F7F5;
+      background: radial-gradient(circle at top, color-mix(in srgb, var(--primary) 24%, var(--bg-sidebar)) 0%, color-mix(in srgb, var(--bg-sidebar) 80%, #000000) 100%);
+      color: var(--sidebar-text);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -79,8 +104,8 @@
       width: 56px;
       height: 56px;
       border-radius: 15px;
-      background: rgba(46, 160, 103, 0.2);
-      color: #6EE7A8;
+      background: var(--bg-sidebar-active);
+      color: var(--sidebar-accent);
       display: grid;
       place-items: center;
       font-size: 24px;
@@ -99,11 +124,11 @@
       margin: 18px 0 10px;
       outline: none;
     }
-    #lock-screen input:focus { border-color: #4ADE80; }
+    #lock-screen input:focus { border-color: var(--sidebar-accent); }
 
     .btn {
-      background: var(--primary);
-      color: #fff;
+      background: var(--primary-btn);
+      color: var(--on-primary);
       border: none;
       padding: 9px 14px;
       border-radius: var(--radius-sm);
@@ -116,7 +141,7 @@
       gap: 6px;
       transition: all 0.18s ease;
     }
-    .btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    .btn:hover { background: var(--primary-btn-hover); transform: translateY(-1px); }
     .btn-ghost {
       background: transparent;
       color: inherit;
@@ -128,13 +153,13 @@
       color: var(--text-main);
       border: 1px solid var(--border);
     }
-    .btn-light:hover { background: #EEF3F0; transform: none; }
+    .btn-light:hover { background: var(--surface-hover); transform: none; }
     .btn-danger-soft {
-      background: #FFF0F0;
-      color: var(--danger);
-      border: 1px solid #FFD6D6;
+      background: var(--danger-soft-bg);
+      color: color-mix(in srgb, var(--danger) 78%, var(--text-main));
+      border: 1px solid var(--danger-soft-border);
     }
-    .btn-danger-soft:hover { background: #FFE3E3; transform: none; }
+    .btn-danger-soft:hover { background: color-mix(in srgb, var(--danger) 17%, var(--bg-surface)); transform: none; }
 
     /* Banner de atualização PWA */
     #pwa-update-banner {
@@ -142,9 +167,9 @@
       position: fixed;
       top: 14px;
       right: 18px;
-      background: #13221A;
-      color: #F4F7F5;
-      border: 1px solid rgba(110, 231, 168, 0.45);
+      background: var(--bg-sidebar);
+      color: var(--sidebar-text);
+      border: 1px solid color-mix(in srgb, var(--primary) 55%, transparent);
       padding: 10px 14px;
       border-radius: 12px;
       box-shadow: var(--shadow-md);
@@ -159,7 +184,7 @@
       width: 268px;
       min-width: 268px;
       background: var(--bg-sidebar);
-      color: #E5EDE8;
+      color: var(--sidebar-text);
       display: flex;
       flex-direction: column;
       padding: 16px 13px;
@@ -185,14 +210,14 @@
       width: 36px;
       height: 36px;
       border-radius: 10px;
-      box-shadow: 0 4px 12px rgba(46, 160, 103, 0.35);
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 38%, transparent);
       flex-shrink: 0;
     }
     .new-note-btn {
       width: 100%;
       padding: 11px 14px;
-      background: linear-gradient(135deg, #26935D, #1B7447);
-      color: #fff;
+      background: linear-gradient(135deg, var(--primary-btn), var(--primary-btn-hover));
+      color: var(--on-primary);
       border: none;
       border-radius: var(--radius-sm);
       font-size: 14px;
@@ -202,7 +227,7 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      box-shadow: 0 4px 12px rgba(27, 116, 71, 0.3);
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 34%, transparent);
       transition: all 0.18s ease;
     }
     .new-note-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
@@ -221,13 +246,13 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.8px;
-      color: #8FA398;
+      color: var(--sidebar-muted);
       padding: 14px 8px 6px;
     }
     .add-nb-btn {
       background: none;
       border: none;
-      color: #98C9AE;
+      color: var(--sidebar-accent);
       font-size: 16px;
       cursor: pointer;
       line-height: 1;
@@ -254,13 +279,13 @@
       justify-content: space-between;
       gap: 6px;
       font-size: 13.5px;
-      color: #D2DDD7;
+      color: var(--sidebar-text);
       transition: background 0.15s ease;
     }
     .nav-item:hover { background: var(--bg-sidebar-hover); color: #fff; }
     .nav-item.active {
       background: var(--bg-sidebar-active);
-      color: #79F2B3;
+      color: var(--sidebar-accent);
       font-weight: 600;
     }
     .nav-left { display: flex; align-items: center; gap: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -268,7 +293,7 @@
     .nb-action-btn {
       background: transparent;
       border: none;
-      color: #9FB3A8;
+      color: var(--sidebar-muted);
       cursor: pointer;
       font-size: 12px;
       padding: 2px 4px;
@@ -281,7 +306,7 @@
     .count-pill {
       font-size: 11px;
       background: rgba(255, 255, 255, 0.09);
-      color: #B8C7BE;
+      color: var(--sidebar-text-soft);
       padding: 2px 7px;
       border-radius: 999px;
     }
@@ -300,7 +325,7 @@
       padding: 3px 8px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.08);
-      color: #CBE0D4;
+      color: var(--sidebar-text);
       border: 1px solid rgba(255, 255, 255, 0.1);
       cursor: pointer;
       transition: all 0.15s ease;
@@ -308,23 +333,23 @@
     .tag-chip:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
     .tag-chip.active {
       background: var(--bg-sidebar-active);
-      border-color: #6EE7A8;
-      color: #79F2B3;
+      border-color: var(--sidebar-accent);
+      color: var(--sidebar-accent);
       font-weight: 600;
     }
 
     .account-card { margin-top: 10px; padding: 10px; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; background: rgba(255,255,255,0.06); }
     .account-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .account-avatar { width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; overflow: hidden; background: #1E7E4E; color: #fff; font-weight: 700; font-size: 15px; }
+    .account-avatar { width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; overflow: hidden; background: var(--primary-btn); color: var(--on-primary); font-weight: 700; font-size: 15px; }
     .account-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .account-meta { min-width: 0; flex: 1; }
     .account-name { font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .account-email { font-size: 11px; color: #B8C7BE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .account-sync { font-size: 11px; color: #8EF0BE; margin-top: 2px; }
+    .account-email { font-size: 11px; color: var(--sidebar-text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .account-sync { font-size: 11px; color: var(--sidebar-accent); margin-top: 2px; }
     .account-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 9px; }
     .account-actions .btn { padding: 7px 6px; font-size: 11.5px; }
-    .drive-seal { color: #1D4ED8; font-weight: 700; }
-    .inline-seal { color: var(--primary); font-weight: 700; }
+    .drive-seal { color: var(--primary-text); font-weight: 700; }
+    .inline-seal { color: var(--primary-text); font-weight: 700; }
 
     .sidebar-footer {
       margin-top: 10px;
@@ -387,12 +412,12 @@
     }
     .mini-pill-btn:hover {
       background: var(--accent-soft);
-      border-color: #B7DEC8;
-      color: var(--primary);
+      border-color: var(--accent-border);
+      color: var(--primary-text);
     }
     .mini-pill-btn.danger:hover {
-      background: #FFF0F0;
-      border-color: #FFD6D6;
+      background: var(--danger-soft-bg);
+      border-color: var(--danger-soft-border);
       color: var(--danger);
     }
 
@@ -440,7 +465,7 @@
       box-shadow: var(--shadow-sm);
     }
     .note-card:hover {
-      border-color: #C7D7CE;
+      border-color: var(--accent-border);
       transform: translateY(-1px);
     }
     .note-card.active {
@@ -472,7 +497,7 @@
       border: none;
       cursor: pointer;
       font-size: 15px;
-      color: #CBD5CE;
+      color: color-mix(in srgb, var(--text-muted) 55%, var(--bg-surface));
       line-height: 1;
       padding: 0 2px;
     }
@@ -495,7 +520,7 @@
       color: var(--text-muted);
     }
     .nb-tag {
-      background: #EEF3F0;
+      background: var(--bg-list);
       color: var(--text-secondary);
       padding: 2px 7px;
       border-radius: 6px;
@@ -538,19 +563,19 @@
     }
     .tool-btn:hover {
       background: var(--accent-soft);
-      border-color: #B7DEC8;
-      color: var(--primary);
+      border-color: var(--accent-border);
+      color: var(--primary-text);
     }
     .tool-btn-drive {
-      background: #EEF6FF;
-      border-color: #BFDBFE;
-      color: #1D4ED8;
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--primary-text);
       font-weight: 600;
     }
     .tool-btn-drive:hover {
-      background: #DBEAFE;
-      border-color: #93C5FD;
-      color: #1E40AF;
+      background: color-mix(in srgb, var(--primary) 18%, var(--bg-surface));
+      border-color: var(--primary);
+      color: var(--primary-text);
     }
     .tool-divider {
       width: 1px;
@@ -571,15 +596,15 @@
       padding: 5px 10px;
       border-radius: 999px;
       background: var(--accent-soft);
-      color: var(--primary);
+      color: var(--primary-text);
     }
 
     /* Aviso de nota na lixeira */
     .trash-banner {
       display: none;
-      background: #FFF8E6;
-      border-bottom: 1px solid #FDE68A;
-      color: #92400E;
+      background: var(--warning-soft-bg);
+      border-bottom: 1px solid var(--warning-soft-border);
+      color: var(--warning-text);
       padding: 10px 24px;
       font-size: 13px;
       align-items: center;
@@ -609,7 +634,7 @@
       outline: none;
       margin-bottom: 12px;
     }
-    #note-title::placeholder { color: #A6B5AC; }
+    #note-title::placeholder { color: var(--text-muted); }
 
     .meta-bar {
       display: flex;
@@ -641,7 +666,7 @@
       gap: 8px;
       margin-bottom: 18px;
       padding: 12px 14px;
-      background: #F4F7F5;
+      background: var(--bg-list);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
     }
@@ -680,7 +705,7 @@
       height: 34px;
       border-radius: 8px;
       background: var(--accent-soft);
-      color: var(--primary);
+      color: var(--primary-text);
       display: grid;
       place-items: center;
       font-size: 16px;
@@ -703,15 +728,15 @@
       display: none;
       flex-direction: column;
       margin-bottom: 18px;
-      border: 1px solid #C7D7CE;
+      border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      background: #101A15;
+      background: color-mix(in srgb, var(--bg-sidebar) 86%, #000000);
       overflow: hidden;
       box-shadow: var(--shadow-md);
     }
     .media-viewer-bar {
-      background: #17271F;
-      color: #E5EDE8;
+      background: var(--bg-sidebar);
+      color: var(--sidebar-text);
       padding: 9px 14px;
       display: flex;
       align-items: center;
@@ -730,7 +755,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #0B120E;
+      background: color-mix(in srgb, var(--bg-sidebar) 72%, #000000);
     }
     .media-viewer-stage video {
       width: 100%;
@@ -761,14 +786,14 @@
       line-height: 1.7;
       color: var(--text-main);
     }
-    #editor-content a { color: #1D4ED8; text-decoration: underline; }
+    #editor-content a { color: var(--primary-text); text-decoration: underline; }
     #editor-content hr { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
     #editor-content blockquote {
       border-left: 3px solid var(--primary);
       padding-left: 14px;
       margin: 10px 0;
       color: var(--text-secondary);
-      background: #F5F9F6;
+      background: var(--accent-soft);
       padding-top: 6px;
       padding-bottom: 6px;
       border-radius: 0 6px 6px 0;
@@ -804,8 +829,8 @@
       position: fixed;
       bottom: 48px;
       right: 24px;
-      background: #13221A;
-      color: #fff;
+      background: var(--bg-sidebar);
+      color: var(--sidebar-text);
       padding: 13px 18px;
       border-radius: 12px;
       box-shadow: var(--shadow-md);
@@ -824,7 +849,7 @@
     .progress-fill {
       height: 100%;
       width: 0%;
-      background: #4ADE80;
+      background: var(--sidebar-accent);
       transition: width 0.2s ease;
     }
 
@@ -832,7 +857,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(14, 24, 19, 0.55);
+      background: color-mix(in srgb, var(--bg-sidebar) 58%, transparent);
       backdrop-filter: blur(3px);
       align-items: center;
       justify-content: center;
@@ -892,12 +917,7 @@
       --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
       --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.45);
     }
-    body.dark-theme .nb-tag { background: #24362C; color: #C6D6CE; }
-    body.dark-theme .attachments-section { background: #131E18; }
-    body.dark-theme #editor-content blockquote { background: #1C2C24; }
-    body.dark-theme .tool-btn-drive { background: rgba(37, 99, 235, 0.2); border-color: rgba(96, 165, 250, 0.35); color: #93C5FD; }
-    body.dark-theme .btn-danger-soft { background: rgba(201, 42, 42, 0.2); border-color: rgba(248, 113, 113, 0.35); color: #FCA5A5; }
-    body.dark-theme .trash-banner { background: rgba(217, 119, 6, 0.18); border-color: rgba(251, 191, 36, 0.3); color: #FDE68A; }
+    /* (cores de etiqueta, anexos, citação, Drive, perigo e lixeira vêm das variáveis do tema) */
 
     /* Modo Foco (Oculta barras laterais para escrita imersiva) */
     body.focus-mode .sidebar,
@@ -968,12 +988,12 @@
     .note-card.drag-target-top {
       margin-top: 10px;
       border-top: 3px solid var(--primary);
-      box-shadow: 0 -4px 0 rgba(30, 126, 78, 0.22);
+      box-shadow: 0 -4px 0 color-mix(in srgb, var(--primary) 26%, transparent);
     }
     .note-card.drag-target-bottom {
       margin-bottom: 10px;
       border-bottom: 3px solid var(--primary);
-      box-shadow: 0 4px 0 rgba(30, 126, 78, 0.22);
+      box-shadow: 0 4px 0 color-mix(in srgb, var(--primary) 26%, transparent);
     }
     .drag-preview {
       position: fixed;
@@ -987,20 +1007,20 @@
 
     /* Soltar arquivos no editor para anexar */
     .editor-panel.drag-over { outline: 3px dashed var(--primary); outline-offset: -6px; background: var(--accent-soft); }
-    .drop-hint-banner { display: none; background: var(--primary); color: #fff; text-align: center; padding: 8px; font-size: 13px; font-weight: 600; }
+    .drop-hint-banner { display: none; background: var(--primary-btn); color: var(--on-primary); text-align: center; padding: 8px; font-size: 13px; font-weight: 600; }
     .editor-panel.drag-over .drop-hint-banner { display: block; }
     /* Setinhas de mover nota e selo de tarefas */
     .move-btn { background: none; border: none; cursor: pointer; font-size: 13px; color: var(--text-muted); line-height: 1; padding: 4px 3px; border-radius: 4px; }
-    .move-btn:hover:not(:disabled) { background: var(--accent-soft); color: var(--primary); }
+    .move-btn:hover:not(:disabled) { background: var(--accent-soft); color: var(--primary-text); }
     .move-btn:disabled { opacity: 0.25; cursor: default; }
-    .todo-badge { background: var(--accent-soft); color: var(--primary); padding: 2px 7px; border-radius: 6px; font-weight: 600; margin-left: 4px; font-size: 11px; }
+    .todo-badge { background: var(--accent-soft); color: var(--primary-text); padding: 2px 7px; border-radius: 6px; font-weight: 600; margin-left: 4px; font-size: 11px; }
     .mobile-back-btn { display: none; }
 
     /* Botão de tema no cabeçalho da barra lateral */
     .theme-toggle-btn {
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      color: #E5EDE8;
+      color: var(--sidebar-text);
       width: 32px;
       height: 32px;
       border-radius: 9px;
@@ -1025,9 +1045,14 @@ body.theme-01 {
   --accent-soft: #E6F4EC;
   --text-main: #18221D;
   --text-secondary: #4E5E55;
-  --text-muted: #7B8B82;
+  --text-muted: #65746C;
   --border: #E2E9E4;
   color-scheme: light;
+  --primary-btn: #1E7E4E;
+  --primary-btn-hover: #1A6C43;
+  --on-primary: #FFFFFF;
+  --primary-text: #1E7A4C;
+  --sidebar-accent: #6AAA8A;
 }
 
 /* 02. Sálvia & Linho (claro) */
@@ -1041,9 +1066,14 @@ body.theme-02 {
   --accent-soft: #E8F2EC;
   --text-main: #1B241F;
   --text-secondary: #4D5C53;
-  --text-muted: #7A8A80;
+  --text-muted: #65746B;
   --border: #E1E7E2;
   color-scheme: light;
+  --primary-btn: #3B7A57;
+  --primary-btn-hover: #33694B;
+  --on-primary: #FFFFFF;
+  --primary-text: #3A7755;
+  --sidebar-accent: #85AD97;
 }
 
 /* 03. Eucalipto & Areia (claro) */
@@ -1057,9 +1087,14 @@ body.theme-03 {
   --accent-soft: #E3F3F0;
   --text-main: #162421;
   --text-secondary: #495E59;
-  --text-muted: #778B86;
+  --text-muted: #627470;
   --border: #DCE7E4;
   color-scheme: light;
+  --primary-btn: #227C6B;
+  --primary-btn-hover: #1D6B5C;
+  --on-primary: #FFFFFF;
+  --primary-text: #227868;
+  --sidebar-accent: #76AEA3;
 }
 
 /* 04. Azul Marinho & Névoa (claro) */
@@ -1073,9 +1108,14 @@ body.theme-04 {
   --accent-soft: #E6EFFE;
   --text-main: #152030;
   --text-secondary: #495870;
-  --text-muted: #76859E;
+  --text-muted: #637188;
   --border: #DCE4F0;
   color-scheme: light;
+  --primary-btn: #2563EB;
+  --primary-btn-hover: #2055CA;
+  --on-primary: #FFFFFF;
+  --primary-text: #2460E4;
+  --sidebar-accent: #739BF2;
 }
 
 /* 05. Ardósia & Gelo (claro) */
@@ -1089,9 +1129,14 @@ body.theme-05 {
   --accent-soft: #E6EFF8;
   --text-main: #1A222B;
   --text-secondary: #4B5663;
-  --text-muted: #778494;
+  --text-muted: #667281;
   --border: #DFE5EC;
   color-scheme: light;
+  --primary-btn: #336699;
+  --primary-btn-hover: #2C5884;
+  --on-primary: #FFFFFF;
+  --primary-text: #336699;
+  --sidebar-accent: #81A0C0;
 }
 
 /* 06. Turquesa Sereno (claro) */
@@ -1105,9 +1150,14 @@ body.theme-06 {
   --accent-soft: #E0F2F7;
   --text-main: #122328;
   --text-secondary: #465D63;
-  --text-muted: #738B91;
+  --text-muted: #5E747A;
   --border: #D8E7EC;
   color-scheme: light;
+  --primary-btn: #0E7490;
+  --primary-btn-hover: #0C647C;
+  --on-primary: #FFFFFF;
+  --primary-text: #0E7490;
+  --sidebar-accent: #6AA9BA;
 }
 
 /* 07. Lavanda Suave (claro) */
@@ -1121,9 +1171,14 @@ body.theme-07 {
   --accent-soft: #EDE9FE;
   --text-main: #211C30;
   --text-secondary: #534E69;
-  --text-muted: #7F7A96;
+  --text-muted: #726D88;
   --border: #E3E0EE;
   color-scheme: light;
+  --primary-btn: #6D4AFF;
+  --primary-btn-hover: #5E40DB;
+  --on-primary: #FFFFFF;
+  --primary-text: #6847F3;
+  --sidebar-accent: #A48FFF;
 }
 
 /* 08. Ameixa & Pérola (claro) */
@@ -1137,9 +1192,14 @@ body.theme-08 {
   --accent-soft: #F9E6F1;
   --text-main: #271726;
   --text-secondary: #5E485C;
-  --text-muted: #8B7589;
+  --text-muted: #7F6A7D;
   --border: #EDE0EC;
   color-scheme: light;
+  --primary-btn: #9D3673;
+  --primary-btn-hover: #872E63;
+  --on-primary: #FFFFFF;
+  --primary-text: #9D3673;
+  --sidebar-accent: #C486AB;
 }
 
 /* 09. Terracota & Marfim (claro) */
@@ -1153,9 +1213,14 @@ body.theme-09 {
   --accent-soft: #FDECE5;
   --text-main: #291A14;
   --text-secondary: #614C43;
-  --text-muted: #8E786E;
+  --text-muted: #806B61;
   --border: #EFE2DC;
   color-scheme: light;
+  --primary-btn: #BA5532;
+  --primary-btn-hover: #A0492B;
+  --on-primary: #FFFFFF;
+  --primary-text: #AD5030;
+  --sidebar-accent: #D68E75;
 }
 
 /* 10. Caramelo & Creme (claro) */
@@ -1169,9 +1234,14 @@ body.theme-10 {
   --accent-soft: #FBF0E1;
   --text-main: #261C13;
   --text-secondary: #5F5041;
-  --text-muted: #8C7C6B;
+  --text-muted: #7E6F5F;
   --border: #EDE4D8;
   color-scheme: light;
+  --primary-btn: #A9631C;
+  --primary-btn-hover: #915518;
+  --on-primary: #FFFFFF;
+  --primary-text: #9D5D1C;
+  --sidebar-accent: #CC9966;
 }
 
 /* 11. Ouro Velho & Pergaminho (claro) */
@@ -1185,9 +1255,14 @@ body.theme-11 {
   --accent-soft: #FAF2DC;
   --text-main: #241F13;
   --text-secondary: #5C5440;
-  --text-muted: #89806A;
+  --text-muted: #79705C;
   --border: #ECE6D5;
   color-scheme: light;
+  --primary-btn: #946F14;
+  --primary-btn-hover: #7F5F11;
+  --on-primary: #FFFFFF;
+  --primary-text: #896815;
+  --sidebar-accent: #BCA365;
 }
 
 /* 12. Oliva & Algodão (claro) */
@@ -1201,9 +1276,14 @@ body.theme-12 {
   --accent-soft: #EFF3E4;
   --text-main: #1F2415;
   --text-secondary: #525B41;
-  --text-muted: #7F896C;
+  --text-muted: #6C755B;
   --border: #E3E8D8;
   color-scheme: light;
+  --primary-btn: #637A2B;
+  --primary-btn-hover: #556925;
+  --on-primary: #FFFFFF;
+  --primary-text: #5E7329;
+  --sidebar-accent: #9BAA77;
 }
 
 /* 13. Coral Suave & Neve (claro) */
@@ -1217,9 +1297,14 @@ body.theme-13 {
   --accent-soft: #FDE8EA;
   --text-main: #291719;
   --text-secondary: #62484B;
-  --text-muted: #8F7478;
+  --text-muted: #83696D;
   --border: #EFE0E2;
   color-scheme: light;
+  --primary-btn: #C44A53;
+  --primary-btn-hover: #A94047;
+  --on-primary: #FFFFFF;
+  --primary-text: #B2444D;
+  --sidebar-accent: #DB888F;
 }
 
 /* 14. Vinho & Quartzo (claro) */
@@ -1233,9 +1318,14 @@ body.theme-14 {
   --accent-soft: #F7E5EE;
   --text-main: #25141E;
   --text-secondary: #5D4653;
-  --text-muted: #8A7280;
+  --text-muted: #826A78;
   --border: #ECE0E7;
   color-scheme: light;
+  --primary-btn: #8E2F5A;
+  --primary-btn-hover: #7A284D;
+  --on-primary: #FFFFFF;
+  --primary-text: #8E2F5A;
+  --sidebar-accent: #BB829C;
 }
 
 /* 15. Ciano Glacial (claro) */
@@ -1249,9 +1339,14 @@ body.theme-15 {
   --accent-soft: #E0F2FE;
   --text-main: #122228;
   --text-secondary: #475C66;
-  --text-muted: #748A94;
+  --text-muted: #5E737C;
   --border: #D8E7EE;
   color-scheme: light;
+  --primary-btn: #0279B7;
+  --primary-btn-hover: #02689D;
+  --on-primary: #FFFFFF;
+  --primary-text: #0570A7;
+  --sidebar-accent: #58AEDA;
 }
 
 /* 16. Menta Fresca (claro) */
@@ -1265,9 +1360,14 @@ body.theme-16 {
   --accent-soft: #E1F5EC;
   --text-main: #13261F;
   --text-secondary: #475E55;
-  --text-muted: #748C82;
+  --text-muted: #5F766C;
   --border: #D9E8E1;
   color-scheme: light;
+  --primary-btn: #15805A;
+  --primary-btn-hover: #126E4D;
+  --on-primary: #FFFFFF;
+  --primary-text: #157B56;
+  --sidebar-accent: #6EB099;
 }
 
 /* 17. Índigo & Brisa (claro) */
@@ -1281,9 +1381,14 @@ body.theme-17 {
   --accent-soft: #E8E7FD;
   --text-main: #171B2E;
   --text-secondary: #4C516E;
-  --text-muted: #797E9C;
+  --text-muted: #696E8A;
   --border: #E0E2F0;
   color-scheme: light;
+  --primary-btn: #4338CA;
+  --primary-btn-hover: #3A30AE;
+  --on-primary: #FFFFFF;
+  --primary-text: #4338CA;
+  --sidebar-accent: #8E88DF;
 }
 
 /* 18. Café com Leite (claro) */
@@ -1297,9 +1402,14 @@ body.theme-18 {
   --accent-soft: #F3ECE6;
   --text-main: #221A15;
   --text-secondary: #594D45;
-  --text-muted: #867970;
+  --text-muted: #7A6E65;
   --border: #EAE4DF;
   color-scheme: light;
+  --primary-btn: #7C5840;
+  --primary-btn-hover: #6B4C37;
+  --on-primary: #FFFFFF;
+  --primary-text: #7C5840;
+  --sidebar-accent: #AB9485;
 }
 
 /* 19. Grafite & Porcelana (claro) */
@@ -1313,9 +1423,14 @@ body.theme-19 {
   --accent-soft: #E9EDF2;
   --text-main: #1C2024;
   --text-secondary: #505861;
-  --text-muted: #7D8690;
+  --text-muted: #6A727A;
   --border: #E2E6EA;
   color-scheme: light;
+  --primary-btn: #3B4A59;
+  --primary-btn-hover: #33404D;
+  --on-primary: #FFFFFF;
+  --primary-text: #3B4A59;
+  --sidebar-accent: #8D969F;
 }
 
 /* 20. Musgo & Orvalho (claro) */
@@ -1329,9 +1444,14 @@ body.theme-20 {
   --accent-soft: #E4F1EB;
   --text-main: #15231B;
   --text-secondary: #495B51;
-  --text-muted: #76897E;
+  --text-muted: #63756A;
   --border: #DCE6E0;
   color-scheme: light;
+  --primary-btn: #2D6A4F;
+  --primary-btn-hover: #275B44;
+  --on-primary: #FFFFFF;
+  --primary-text: #2D6A4F;
+  --sidebar-accent: #7DA392;
 }
 
 /* 21. Pêssego & Baunilha (claro) */
@@ -1345,9 +1465,14 @@ body.theme-21 {
   --accent-soft: #FDEEE5;
   --text-main: #291C14;
   --text-secondary: #614E43;
-  --text-muted: #8E7A6E;
+  --text-muted: #806D61;
   --border: #EFE3DA;
   color-scheme: light;
+  --primary-btn: #C66838;
+  --primary-btn-hover: #CF8058;
+  --on-primary: #161616;
+  --primary-text: #A35730;
+  --sidebar-accent: #D89878;
 }
 
 /* 22. Aço Azul & Nuvem (claro) */
@@ -1361,9 +1486,14 @@ body.theme-22 {
   --accent-soft: #E4EFFA;
   --text-main: #15202A;
   --text-secondary: #495968;
-  --text-muted: #768796;
+  --text-muted: #637280;
   --border: #DCE5EE;
   color-scheme: light;
+  --primary-btn: #2B6CB0;
+  --primary-btn-hover: #255D97;
+  --on-primary: #FFFFFF;
+  --primary-text: #2B6CB0;
+  --sidebar-accent: #77A1CC;
 }
 
 /* 23. Hortelã & Gesso (claro) */
@@ -1377,9 +1507,14 @@ body.theme-23 {
   --accent-soft: #E2F3EF;
   --text-main: #132421;
   --text-secondary: #485D59;
-  --text-muted: #758B86;
+  --text-muted: #5F7470;
   --border: #DCE7E5;
   color-scheme: light;
+  --primary-btn: #1B7A68;
+  --primary-btn-hover: #176959;
+  --on-primary: #FFFFFF;
+  --primary-text: #1B7867;
+  --sidebar-accent: #72ADA1;
 }
 
 /* 24. Figo & Aveia (claro) */
@@ -1393,9 +1528,14 @@ body.theme-24 {
   --accent-soft: #F5E8F1;
   --text-main: #241922;
   --text-secondary: #5A4B56;
-  --text-muted: #877782;
+  --text-muted: #7B6C76;
   --border: #EAE1E8;
   color-scheme: light;
+  --primary-btn: #7E3F6B;
+  --primary-btn-hover: #6C365C;
+  --on-primary: #FFFFFF;
+  --primary-text: #7E3F6B;
+  --sidebar-accent: #B28CA6;
 }
 
 /* 25. Cobalto & Cristal (claro) */
@@ -1409,9 +1549,14 @@ body.theme-25 {
   --accent-soft: #E5EEFF;
   --text-main: #131D2E;
   --text-secondary: #485772;
-  --text-muted: #75849F;
+  --text-muted: #63718B;
   --border: #DCE4F2;
   color-scheme: light;
+  --primary-btn: #1D4ED8;
+  --primary-btn-hover: #1943BA;
+  --on-primary: #FFFFFF;
+  --primary-text: #1D4ED8;
+  --sidebar-accent: #7795E8;
 }
 
 /* 26. Floresta Noturna (escuro) */
@@ -1428,6 +1573,11 @@ body.theme-26 {
   --text-muted: #7F9388;
   --border: #283A30;
   color-scheme: dark;
+  --primary-btn: #34B374;
+  --primary-btn-hover: #54BF8A;
+  --on-primary: #161616;
+  --primary-text: #4ABB83;
+  --sidebar-accent: #40B87C;
 }
 
 /* 27. Meia-Noite Oceânica (escuro) */
@@ -1441,9 +1591,14 @@ body.theme-27 {
   --accent-soft: rgba(56,189,248,0.16);
   --text-main: #E6F0FA;
   --text-secondary: #AEC2D6;
-  --text-muted: #788FA6;
+  --text-muted: #7A91A8;
   --border: #24364B;
   color-scheme: dark;
+  --primary-btn: #38BDF8;
+  --primary-btn-hover: #58C8F9;
+  --on-primary: #161616;
+  --primary-text: #38BDF8;
+  --sidebar-accent: #38BDF8;
 }
 
 /* 28. Carvão & Esmeralda (escuro) */
@@ -1457,9 +1612,14 @@ body.theme-28 {
   --accent-soft: rgba(16,185,129,0.16);
   --text-main: #E7F3EE;
   --text-secondary: #B0C4BC;
-  --text-muted: #7A9188;
+  --text-muted: #7C938A;
   --border: #293832;
   color-scheme: dark;
+  --primary-btn: #10B981;
+  --primary-btn-hover: #36C495;
+  --on-primary: #161616;
+  --primary-text: #1DBC88;
+  --sidebar-accent: #10B981;
 }
 
 /* 29. Crepúsculo Violeta (escuro) */
@@ -1473,9 +1633,14 @@ body.theme-29 {
   --accent-soft: rgba(167,139,250,0.17);
   --text-main: #EFEBF9;
   --text-secondary: #BEB5D8;
-  --text-muted: #887FA3;
+  --text-muted: #8E85A8;
   --border: #32294D;
   color-scheme: dark;
+  --primary-btn: #A78BFA;
+  --primary-btn-hover: #B59EFB;
+  --on-primary: #161616;
+  --primary-text: #AD93FA;
+  --sidebar-accent: #AB90FA;
 }
 
 /* 30. Brasa & Cobre (escuro) */
@@ -1489,9 +1654,14 @@ body.theme-30 {
   --accent-soft: rgba(249,115,22,0.16);
   --text-main: #F8ECE6;
   --text-secondary: #D4B9AC;
-  --text-muted: #9E8275;
+  --text-muted: #A3887C;
   --border: #422E27;
   color-scheme: dark;
+  --primary-btn: #F97316;
+  --primary-btn-hover: #FA893B;
+  --on-primary: #161616;
+  --primary-text: #F98433;
+  --sidebar-accent: #F97B24;
 }
 
 /* 31. Noite Polar (escuro) */
@@ -1505,9 +1675,14 @@ body.theme-31 {
   --accent-soft: rgba(34,211,238,0.16);
   --text-main: #E6F4F7;
   --text-secondary: #ADC5CC;
-  --text-muted: #779199;
+  --text-muted: #7B959D;
   --border: #263A45;
   color-scheme: dark;
+  --primary-btn: #22D3EE;
+  --primary-btn-hover: #45DAF1;
+  --on-primary: #161616;
+  --primary-text: #22D3EE;
+  --sidebar-accent: #22D3EE;
 }
 
 /* 32. Vinho & Veludo (escuro) */
@@ -1521,9 +1696,14 @@ body.theme-32 {
   --accent-soft: rgba(244,114,182,0.16);
   --text-main: #F7E9F0;
   --text-secondary: #D3B2C4;
-  --text-muted: #9E7B8E;
+  --text-muted: #A38294;
   --border: #422639;
   color-scheme: dark;
+  --primary-btn: #F472B6;
+  --primary-btn-hover: #F689C2;
+  --on-primary: #161616;
+  --primary-text: #F477B8;
+  --sidebar-accent: #F472B6;
 }
 
 /* 33. Pinheiro Escuro (escuro) */
@@ -1537,9 +1717,14 @@ body.theme-33 {
   --accent-soft: rgba(74,222,128,0.15);
   --text-main: #E8F5EE;
   --text-secondary: #B2C9BD;
-  --text-muted: #7C9488;
+  --text-muted: #829A8E;
   --border: #283E35;
   color-scheme: dark;
+  --primary-btn: #4ADE80;
+  --primary-btn-hover: #67E394;
+  --on-primary: #161616;
+  --primary-text: #4ADE80;
+  --sidebar-accent: #4ADE80;
 }
 
 /* 34. Grafite Quente (escuro) */
@@ -1553,9 +1738,14 @@ body.theme-34 {
   --accent-soft: rgba(234,179,8,0.16);
   --text-main: #F3EFEA;
   --text-secondary: #C8BFB6;
-  --text-muted: #938980;
+  --text-muted: #978D84;
   --border: #3B3431;
   color-scheme: dark;
+  --primary-btn: #EAB308;
+  --primary-btn-hover: #EDBF30;
+  --on-primary: #161616;
+  --primary-text: #EAB308;
+  --sidebar-accent: #EAB308;
 }
 
 /* 35. Abismo Safira (escuro) */
@@ -1569,9 +1759,14 @@ body.theme-35 {
   --accent-soft: rgba(96,165,250,0.17);
   --text-main: #E7EEF9;
   --text-secondary: #AFC0DC;
-  --text-muted: #788CA8;
+  --text-muted: #7A8EAA;
   --border: #233354;
   color-scheme: dark;
+  --primary-btn: #60A5FA;
+  --primary-btn-hover: #79B3FB;
+  --on-primary: #161616;
+  --primary-text: #65A8FA;
+  --sidebar-accent: #60A5FA;
 }
 
 /* 36. Ameixa Noturna (escuro) */
@@ -1585,9 +1780,14 @@ body.theme-36 {
   --accent-soft: rgba(192,132,252,0.17);
   --text-main: #F1EAF7;
   --text-secondary: #C5B4D4;
-  --text-muted: #8F7D9E;
+  --text-muted: #9584A3;
   --border: #3A2847;
   color-scheme: dark;
+  --primary-btn: #C084FC;
+  --primary-btn-hover: #CA98FC;
+  --on-primary: #161616;
+  --primary-text: #C38AFC;
+  --sidebar-accent: #C186FC;
 }
 
 /* 37. Jade Profundo (escuro) */
@@ -1601,9 +1801,14 @@ body.theme-37 {
   --accent-soft: rgba(45,212,191,0.16);
   --text-main: #E6F5F2;
   --text-secondary: #AEC9C4;
-  --text-muted: #77948F;
+  --text-muted: #809C97;
   --border: #24403B;
   color-scheme: dark;
+  --primary-btn: #2DD4BF;
+  --primary-btn-hover: #4FDBC9;
+  --on-primary: #161616;
+  --primary-text: #2DD4BF;
+  --sidebar-accent: #2DD4BF;
 }
 
 /* 38. Âmbar & Sombra (escuro) */
@@ -1617,9 +1822,14 @@ body.theme-38 {
   --accent-soft: rgba(251,191,36,0.16);
   --text-main: #F6EFE2;
   --text-secondary: #D2C2A6;
-  --text-muted: #9D8C71;
+  --text-muted: #9F8E73;
   --border: #423424;
   color-scheme: dark;
+  --primary-btn: #FBBF24;
+  --primary-btn-hover: #FCC947;
+  --on-primary: #161616;
+  --primary-text: #FBBF24;
+  --sidebar-accent: #FBBF24;
 }
 
 /* 39. Obsidiana & Coral (escuro) */
@@ -1633,9 +1843,14 @@ body.theme-39 {
   --accent-soft: rgba(251,113,133,0.16);
   --text-main: #F8EAEC;
   --text-secondary: #D4B5B9;
-  --text-muted: #9E7E82;
+  --text-muted: #A5878A;
   --border: #422B2E;
   color-scheme: dark;
+  --primary-btn: #FB7185;
+  --primary-btn-hover: #FC8899;
+  --on-primary: #161616;
+  --primary-text: #FB7B8D;
+  --sidebar-accent: #FB778A;
 }
 
 /* 40. Ardósia Lunar (escuro) */
@@ -1649,9 +1864,14 @@ body.theme-40 {
   --accent-soft: rgba(147,197,253,0.16);
   --text-main: #EBF0F7;
   --text-secondary: #B8C4D4;
-  --text-muted: #818FA3;
+  --text-muted: #8391A5;
   --border: #2D3748;
   color-scheme: dark;
+  --primary-btn: #93C5FD;
+  --primary-btn-hover: #A4CEFD;
+  --on-primary: #161616;
+  --primary-text: #93C5FD;
+  --sidebar-accent: #93C5FD;
 }
 
 /* 41. Cacau Noturno (escuro) */
@@ -1665,9 +1885,14 @@ body.theme-41 {
   --accent-soft: rgba(217,155,102,0.16);
   --text-main: #F3ECE8;
   --text-secondary: #C8B8B0;
-  --text-muted: #938279;
+  --text-muted: #9B8A82;
   --border: #3D2F2A;
   color-scheme: dark;
+  --primary-btn: #D99B66;
+  --primary-btn-hover: #DFAB7E;
+  --on-primary: #161616;
+  --primary-text: #D99B66;
+  --sidebar-accent: #D99B66;
 }
 
 /* 42. Aurora Boreal (escuro) */
@@ -1684,6 +1909,11 @@ body.theme-42 {
   --text-muted: #789B95;
   --border: #253F45;
   color-scheme: dark;
+  --primary-btn: #34D399;
+  --primary-btn-hover: #54DAA9;
+  --on-primary: #161616;
+  --primary-text: #34D399;
+  --sidebar-accent: #34D399;
 }
 
 /* 43. Berinjela & Ouro (escuro) */
@@ -1697,9 +1927,14 @@ body.theme-43 {
   --accent-soft: rgba(250,204,21,0.15);
   --text-main: #F2ECF6;
   --text-secondary: #C6B9D0;
-  --text-muted: #90839B;
+  --text-muted: #92859D;
   --border: #392B42;
   color-scheme: dark;
+  --primary-btn: #FACC15;
+  --primary-btn-hover: #FBD43A;
+  --on-primary: #161616;
+  --primary-text: #FACC15;
+  --sidebar-accent: #FACC15;
 }
 
 /* 44. Tundra Escura (escuro) */
@@ -1713,9 +1948,14 @@ body.theme-44 {
   --accent-soft: rgba(103,232,249,0.15);
   --text-main: #E9F2F5;
   --text-secondary: #B5C7CE;
-  --text-muted: #7E939C;
+  --text-muted: #80959E;
   --border: #2B3942;
   color-scheme: dark;
+  --primary-btn: #67E8F9;
+  --primary-btn-hover: #7FECFA;
+  --on-primary: #161616;
+  --primary-text: #67E8F9;
+  --sidebar-accent: #67E8F9;
 }
 
 /* 45. Rubi & Carvão (escuro) */
@@ -1729,9 +1969,14 @@ body.theme-45 {
   --accent-soft: rgba(248,113,113,0.16);
   --text-main: #F7E9EB;
   --text-secondary: #D3B3B7;
-  --text-muted: #9E7D81;
+  --text-muted: #A28185;
   --border: #42272D;
   color-scheme: dark;
+  --primary-btn: #F87171;
+  --primary-btn-hover: #F98888;
+  --on-primary: #161616;
+  --primary-text: #F87B7B;
+  --sidebar-accent: #F87777;
 }
 
 /* 46. Oliva Noturna (escuro) */
@@ -1745,9 +1990,14 @@ body.theme-46 {
   --accent-soft: rgba(163,230,53,0.15);
   --text-main: #EEF4E7;
   --text-secondary: #BDC9B0;
-  --text-muted: #87947A;
+  --text-muted: #89967C;
   --border: #323D27;
   color-scheme: dark;
+  --primary-btn: #A3E635;
+  --primary-btn-hover: #B2EA55;
+  --on-primary: #161616;
+  --primary-text: #A3E635;
+  --sidebar-accent: #A3E635;
 }
 
 /* 47. Névoa Cósmica (escuro) */
@@ -1761,9 +2011,14 @@ body.theme-47 {
   --accent-soft: rgba(129,140,248,0.17);
   --text-main: #ECECF9;
   --text-secondary: #B9B8D8;
-  --text-muted: #8382A3;
+  --text-muted: #8988A8;
   --border: #2E2B4D;
   color-scheme: dark;
+  --primary-btn: #818CF8;
+  --primary-btn-hover: #959EF9;
+  --on-primary: #161616;
+  --primary-text: #9099F8;
+  --sidebar-accent: #8B95F9;
 }
 
 /* 48. Cobre & Noite (escuro) */
@@ -1777,9 +2032,14 @@ body.theme-48 {
   --accent-soft: rgba(235,140,90,0.16);
   --text-main: #F5ECE6;
   --text-secondary: #CEBCB2;
-  --text-muted: #99867C;
+  --text-muted: #9F8C82;
   --border: #403129;
   color-scheme: dark;
+  --primary-btn: #EB8C5A;
+  --primary-btn-hover: #EE9E74;
+  --on-primary: #161616;
+  --primary-text: #EC9262;
+  --sidebar-accent: #EB8C5A;
 }
 
 /* 49. Marinho & Lima (escuro) */
@@ -1793,9 +2053,14 @@ body.theme-49 {
   --accent-soft: rgba(134,239,172,0.15);
   --text-main: #E7F2F7;
   --text-secondary: #B0C6D1;
-  --text-muted: #79909C;
+  --text-muted: #7D94A0;
   --border: #25394A;
   color-scheme: dark;
+  --primary-btn: #86EFAC;
+  --primary-btn-hover: #99F2B9;
+  --on-primary: #161616;
+  --primary-text: #86EFAC;
+  --sidebar-accent: #86EFAC;
 }
 
 /* 50. Eclipse Elegante (escuro) */
@@ -1812,6 +2077,11 @@ body.theme-50 {
   --text-muted: #8B919A;
   --border: #32343A;
   color-scheme: dark;
+  --primary-btn: #E2E8F0;
+  --primary-btn-hover: #E7ECF2;
+  --on-primary: #161616;
+  --primary-text: #E2E8F0;
+  --sidebar-accent: #E2E8F0;
 }
 
 /* 51. Esmeralda & Meia-Noite (escuro) */
@@ -1828,6 +2098,11 @@ body.theme-51 {
   --text-muted: #83A195;
   --border: #34443F;
   color-scheme: dark;
+  --primary-btn: #2DD48A;
+  --primary-btn-hover: #4FDB9D;
+  --on-primary: #161616;
+  --primary-text: #2DD48A;
+  --sidebar-accent: #2DD48A;
 }
 
 /* 52. Cobalto Noturno (escuro) */
@@ -1844,6 +2119,11 @@ body.theme-52 {
   --text-muted: #929EB4;
   --border: #353F54;
   color-scheme: dark;
+  --primary-btn: #4F8FF7;
+  --primary-btn-hover: #6BA1F8;
+  --on-primary: #161616;
+  --primary-text: #80AEF9;
+  --sidebar-accent: #649CF8;
 }
 
 /* 53. Magma & Grafite (escuro) */
@@ -1860,6 +2140,11 @@ body.theme-53 {
   --text-muted: #AF9890;
   --border: #473B37;
   color-scheme: dark;
+  --primary-btn: #FB6B3B;
+  --primary-btn-hover: #FC835A;
+  --on-primary: #161616;
+  --primary-text: #FC8C66;
+  --sidebar-accent: #FB774B;
 }
 
 /* 54. Uva & Crepúsculo (escuro) */
@@ -1876,6 +2161,11 @@ body.theme-54 {
   --text-muted: #9B8FAB;
   --border: #41374D;
   color-scheme: dark;
+  --primary-btn: #B47BFF;
+  --primary-btn-hover: #C090FF;
+  --on-primary: #161616;
+  --primary-text: #C293FF;
+  --sidebar-accent: #B883FF;
 }
 
 /* 55. Abeto & Sombra (escuro) */
@@ -1892,6 +2182,11 @@ body.theme-55 {
   --text-muted: #869F93;
   --border: #36443E;
   color-scheme: dark;
+  --primary-btn: #3EC97E;
+  --primary-btn-hover: #5DD293;
+  --on-primary: #161616;
+  --primary-text: #45CB83;
+  --sidebar-accent: #3EC97E;
 }
 
 /* 56. Mar Profundo & Gelo (escuro) */
@@ -1908,6 +2203,11 @@ body.theme-56 {
   --text-muted: #859DA9;
   --border: #34424B;
   color-scheme: dark;
+  --primary-btn: #38BDF8;
+  --primary-btn-hover: #58C8F9;
+  --on-primary: #161616;
+  --primary-text: #3FBFF8;
+  --sidebar-accent: #38BDF8;
 }
 
 /* 57. Carmim Noturno (escuro) */
@@ -1924,6 +2224,11 @@ body.theme-57 {
   --text-muted: #A78B95;
   --border: #47373E;
   color-scheme: dark;
+  --primary-btn: #F4608A;
+  --primary-btn-hover: #F6799D;
+  --on-primary: #161616;
+  --primary-text: #F683A4;
+  --sidebar-accent: #F57096;
 }
 
 /* 58. Dourado & Carvão (escuro) */
@@ -1940,6 +2245,11 @@ body.theme-58 {
   --text-muted: #A59B84;
   --border: #433F36;
   color-scheme: dark;
+  --primary-btn: #F5B82E;
+  --primary-btn-hover: #F7C34F;
+  --on-primary: #161616;
+  --primary-text: #F5B82E;
+  --sidebar-accent: #F5B82E;
 }
 
 /* 59. Menta & Obsidiana (escuro) */
@@ -1956,6 +2266,11 @@ body.theme-59 {
   --text-muted: #8EA7A2;
   --border: #354543;
   color-scheme: dark;
+  --primary-btn: #2EC4A6;
+  --primary-btn-hover: #4FCDB4;
+  --on-primary: #161616;
+  --primary-text: #45CAB0;
+  --sidebar-accent: #2EC4A6;
 }
 
 /* 60. Azul Real Noturno (escuro) */
@@ -1972,6 +2287,11 @@ body.theme-60 {
   --text-muted: #8A98AD;
   --border: #363F50;
   color-scheme: dark;
+  --primary-btn: #5C9EFF;
+  --primary-btn-hover: #76AEFF;
+  --on-primary: #161616;
+  --primary-text: #7DB2FF;
+  --sidebar-accent: #5FA0FF;
 }
 
 /* 61. Púrpura & Noite (escuro) */
@@ -1988,6 +2308,11 @@ body.theme-61 {
   --text-muted: #9C8FA9;
   --border: #40374B;
   color-scheme: dark;
+  --primary-btn: #B97CF5;
+  --primary-btn-hover: #C491F7;
+  --on-primary: #161616;
+  --primary-text: #C694F7;
+  --sidebar-accent: #BD84F6;
 }
 
 /* 62. Tangerina Noturna (escuro) */
@@ -2004,6 +2329,11 @@ body.theme-62 {
   --text-muted: #A79487;
   --border: #473E37;
   color-scheme: dark;
+  --primary-btn: #F78A3E;
+  --primary-btn-hover: #F89D5D;
+  --on-primary: #161616;
+  --primary-text: #F89B5A;
+  --sidebar-accent: #F78A3E;
 }
 
 /* 63. Ciano & Abismo (escuro) */
@@ -2020,6 +2350,11 @@ body.theme-63 {
   --text-muted: #829FA4;
   --border: #344349;
   color-scheme: dark;
+  --primary-btn: #26C6DA;
+  --primary-btn-hover: #49CFE0;
+  --on-primary: #161616;
+  --primary-text: #26C6DA;
+  --sidebar-accent: #26C6DA;
 }
 
 /* 64. Rosa Choque Noturno (escuro) */
@@ -2036,6 +2371,11 @@ body.theme-64 {
   --text-muted: #A68C97;
   --border: #463742;
   color-scheme: dark;
+  --primary-btn: #F06292;
+  --primary-btn-hover: #F27BA3;
+  --on-primary: #161616;
+  --primary-text: #F385AA;
+  --sidebar-accent: #F2729D;
 }
 
 /* 65. Lima & Carvão (escuro) */
@@ -2052,6 +2392,11 @@ body.theme-65 {
   --text-muted: #95A38C;
   --border: #3B4438;
   color-scheme: dark;
+  --primary-btn: #9BE15D;
+  --primary-btn-hover: #ABE677;
+  --on-primary: #161616;
+  --primary-text: #9BE15D;
+  --sidebar-accent: #9BE15D;
 }
 
 /* 66. Lavanda Noturna (escuro) */
@@ -2068,6 +2413,11 @@ body.theme-66 {
   --text-muted: #9592AD;
   --border: #3D3B50;
   color-scheme: dark;
+  --primary-btn: #9580FF;
+  --primary-btn-hover: #A694FF;
+  --on-primary: #161616;
+  --primary-text: #AE9EFF;
+  --sidebar-accent: #A08DFF;
 }
 
 /* 67. Ferrugem & Noite (escuro) */
@@ -2084,6 +2434,11 @@ body.theme-67 {
   --text-muted: #AB9892;
   --border: #463B37;
   color-scheme: dark;
+  --primary-btn: #E56B4B;
+  --primary-btn-hover: #E98368;
+  --on-primary: #161616;
+  --primary-text: #EC9179;
+  --sidebar-accent: #E87D61;
 }
 
 /* 68. Turquesa & Sombra (escuro) */
@@ -2100,6 +2455,11 @@ body.theme-68 {
   --text-muted: #8DA3A3;
   --border: #354547;
   color-scheme: dark;
+  --primary-btn: #26A69A;
+  --primary-btn-hover: #49B4AA;
+  --on-primary: #161616;
+  --primary-text: #62BFB6;
+  --sidebar-accent: #40B1A6;
 }
 
 /* 69. Índigo Profundo (escuro) */
@@ -2116,6 +2476,11 @@ body.theme-69 {
   --text-muted: #989BAE;
   --border: #373C53;
   color-scheme: dark;
+  --primary-btn: #7986CB;
+  --primary-btn-hover: #8E99D3;
+  --on-primary: #161616;
+  --primary-text: #9BA5D8;
+  --sidebar-accent: #8C97D2;
 }
 
 /* 70. Ouro Escovado & Noite (escuro) */
@@ -2132,6 +2497,11 @@ body.theme-70 {
   --text-muted: #A49C89;
   --border: #454137;
   color-scheme: dark;
+  --primary-btn: #E6B84C;
+  --primary-btn-hover: #EAC369;
+  --on-primary: #161616;
+  --primary-text: #E6B84C;
+  --sidebar-accent: #E6B84C;
 }
 
 /* 71. Coral & Meia-Noite (escuro) */
@@ -2148,6 +2518,11 @@ body.theme-71 {
   --text-muted: #A89092;
   --border: #473A3E;
   color-scheme: dark;
+  --primary-btn: #FF7A7A;
+  --primary-btn-hover: #FF8F8F;
+  --on-primary: #161616;
+  --primary-text: #FF8B8B;
+  --sidebar-accent: #FF7A7A;
 }
 
 /* 72. Floresta & Névoa (escuro) */
@@ -2164,6 +2539,11 @@ body.theme-72 {
   --text-muted: #93A59E;
   --border: #394541;
   color-scheme: dark;
+  --primary-btn: #4DB68A;
+  --primary-btn-hover: #69C29D;
+  --on-primary: #161616;
+  --primary-text: #71C5A2;
+  --sidebar-accent: #51B78C;
 }
 
 /* 73. Ametista Noturna (escuro) */
@@ -2180,6 +2560,11 @@ body.theme-73 {
   --text-muted: #9A8EA9;
   --border: #40374C;
   color-scheme: dark;
+  --primary-btn: #AB74F7;
+  --primary-btn-hover: #B88AF8;
+  --on-primary: #161616;
+  --primary-text: #BD93F9;
+  --sidebar-accent: #B585F8;
 }
 
 /* 74. Petróleo & Bruma (escuro) */
@@ -2196,6 +2581,11 @@ body.theme-74 {
   --text-muted: #889FA4;
   --border: #364246;
   color-scheme: dark;
+  --primary-btn: #4DD0E1;
+  --primary-btn-hover: #69D8E6;
+  --on-primary: #161616;
+  --primary-text: #4DD0E1;
+  --sidebar-accent: #4DD0E1;
 }
 
 /* 75. Veludo & Eclipse (escuro) */
@@ -2212,6 +2602,11 @@ body.theme-75 {
   --text-muted: #A099A3;
   --border: #413D42;
   color-scheme: dark;
+  --primary-btn: #D4B5E8;
+  --primary-btn-hover: #DBC1EC;
+  --on-primary: #161616;
+  --primary-text: #D4B5E8;
+  --sidebar-accent: #D4B5E8;
 }
 
 
@@ -2229,6 +2624,11 @@ body.theme-76 {
   --text-muted: #52645A;
   --border: #D9E7E0;
   color-scheme: light;
+  --primary-btn: #2B7A54;
+  --primary-btn-hover: #256948;
+  --on-primary: #FFFFFF;
+  --primary-text: #2A7752;
+  --sidebar-accent: #7CAD95;
 }
 
 /* 77. Marfim & Safira (claro) */
@@ -2245,6 +2645,11 @@ body.theme-77 {
   --text-muted: #51635C;
   --border: #D6E2F8;
   color-scheme: light;
+  --primary-btn: #1D5FD6;
+  --primary-btn-hover: #1952B8;
+  --on-primary: #FFFFFF;
+  --primary-text: #1D5FD6;
+  --sidebar-accent: #6E99E5;
 }
 
 /* 78. Rosa Antigo & Linho (claro) */
@@ -2261,6 +2666,11 @@ body.theme-78 {
   --text-muted: #55625A;
   --border: #F2DDE4;
   color-scheme: light;
+  --primary-btn: #B8436A;
+  --primary-btn-hover: #9E3A5B;
+  --on-primary: #FFFFFF;
+  --primary-text: #AF4165;
+  --sidebar-accent: #D287A0;
 }
 
 /* 79. Chá Verde & Gelo (claro) */
@@ -2277,6 +2687,11 @@ body.theme-79 {
   --text-muted: #51645A;
   --border: #D6E7E2;
   color-scheme: light;
+  --primary-btn: #1C7C5E;
+  --primary-btn-hover: #186B51;
+  --on-primary: #FFFFFF;
+  --primary-text: #1C775A;
+  --sidebar-accent: #72AE9B;
 }
 
 /* 80. Céu de Outono (claro) */
@@ -2293,6 +2708,11 @@ body.theme-80 {
   --text-muted: #52635C;
   --border: #D9E5EC;
   color-scheme: light;
+  --primary-btn: #2A6F97;
+  --primary-btn-hover: #245F82;
+  --on-primary: #FFFFFF;
+  --primary-text: #2A6F97;
+  --sidebar-accent: #77A3BC;
 }
 
 /* 81. Canela & Chantilly (claro) */
@@ -2309,6 +2729,11 @@ body.theme-81 {
   --text-muted: #556358;
   --border: #F2E2D9;
   color-scheme: light;
+  --primary-btn: #B15B2A;
+  --primary-btn-hover: #984E24;
+  --on-primary: #FFFFFF;
+  --primary-text: #A35629;
+  --sidebar-accent: #CE9473;
 }
 
 /* 82. Glicínia & Bruma (claro) */
@@ -2325,6 +2750,11 @@ body.theme-82 {
   --text-muted: #53625D;
   --border: #E3DEF7;
   color-scheme: light;
+  --primary-btn: #6547D4;
+  --primary-btn-hover: #573DB6;
+  --on-primary: #FFFFFF;
+  --primary-text: #6547D4;
+  --sidebar-accent: #A08DE4;
 }
 
 /* 83. Pistache & Crema (claro) */
@@ -2341,6 +2771,11 @@ body.theme-83 {
   --text-muted: #536458;
   --border: #E1E7D9;
   color-scheme: light;
+  --primary-btn: #58782B;
+  --primary-btn-hover: #4C6725;
+  --on-primary: #FFFFFF;
+  --primary-text: #54732A;
+  --sidebar-accent: #94A977;
 }
 
 /* 84. Azul Petróleo Claro (claro) */
@@ -2357,6 +2792,11 @@ body.theme-84 {
   --text-muted: #51645C;
   --border: #D4E5E9;
   color-scheme: light;
+  --primary-btn: #126E82;
+  --primary-btn-hover: #0F5F70;
+  --on-primary: #FFFFFF;
+  --primary-text: #126E82;
+  --sidebar-accent: #71A8B4;
 }
 
 /* 85. Cereja & Neve (claro) */
@@ -2373,6 +2813,11 @@ body.theme-85 {
   --text-muted: #556259;
   --border: #F2DBDE;
   color-scheme: light;
+  --primary-btn: #B93848;
+  --primary-btn-hover: #9F303E;
+  --on-primary: #FFFFFF;
+  --primary-text: #B93848;
+  --sidebar-accent: #D4848E;
 }
 
 /* 86. Duna & Algodão (claro) */
@@ -2389,6 +2834,11 @@ body.theme-86 {
   --text-muted: #546358;
   --border: #EFE5D8;
   color-scheme: light;
+  --primary-btn: #9E6722;
+  --primary-btn-hover: #88591D;
+  --on-primary: #FFFFFF;
+  --primary-text: #8F6022;
+  --sidebar-accent: #C69F6E;
 }
 
 /* 87. Verbena & Pérola (claro) */
@@ -2405,6 +2855,11 @@ body.theme-87 {
   --text-muted: #51645A;
   --border: #D6E7E5;
   color-scheme: light;
+  --primary-btn: #1A7A6E;
+  --primary-btn-hover: #16695F;
+  --on-primary: #FFFFFF;
+  --primary-text: #1A7569;
+  --sidebar-accent: #71ADA5;
 }
 
 /* 88. Orquídea & Marfim (claro) */
@@ -2421,6 +2876,11 @@ body.theme-88 {
   --text-muted: #54625B;
   --border: #ECDBE9;
   color-scheme: light;
+  --primary-btn: #963686;
+  --primary-btn-hover: #812E73;
+  --on-primary: #FFFFFF;
+  --primary-text: #963686;
+  --sidebar-accent: #BE82B4;
 }
 
 /* 89. Brisa do Atlântico (claro) */
@@ -2437,6 +2897,11 @@ body.theme-89 {
   --text-muted: #51635C;
   --border: #D7E4F2;
   color-scheme: light;
+  --primary-btn: #1E6BB8;
+  --primary-btn-hover: #1A5C9E;
+  --on-primary: #FFFFFF;
+  --primary-text: #1E6BB8;
+  --sidebar-accent: #74A3D3;
 }
 
 /* 90. Erva-Doce & Areia (claro) */
@@ -2453,6 +2918,11 @@ body.theme-90 {
   --text-muted: #526459;
   --border: #DEE6DC;
   color-scheme: light;
+  --primary-btn: #47733E;
+  --primary-btn-hover: #3D6335;
+  --on-primary: #FFFFFF;
+  --primary-text: #47733E;
+  --sidebar-accent: #8DA887;
 }
 
 /* 91. Damasco & Luz (claro) */
@@ -2469,6 +2939,11 @@ body.theme-91 {
   --text-muted: #556358;
   --border: #F4E3D9;
   color-scheme: light;
+  --primary-btn: #B45A29;
+  --primary-btn-hover: #9B4D23;
+  --on-primary: #FFFFFF;
+  --primary-text: #A35529;
+  --sidebar-accent: #D79470;
 }
 
 /* 92. Ametista & Quartzo (claro) */
@@ -2485,6 +2960,11 @@ body.theme-92 {
   --text-muted: #53625C;
   --border: #E5DDF1;
   color-scheme: light;
+  --primary-btn: #6E44B2;
+  --primary-btn-hover: #5F3A99;
+  --on-primary: #FFFFFF;
+  --primary-text: #6E44B2;
+  --sidebar-accent: #A58BCF;
 }
 
 /* 93. Laguna & Gesso (claro) */
@@ -2501,6 +2981,11 @@ body.theme-93 {
   --text-muted: #51645B;
   --border: #D5E6E9;
   color-scheme: light;
+  --primary-btn: #137585;
+  --primary-btn-hover: #106572;
+  --on-primary: #FFFFFF;
+  --primary-text: #137383;
+  --sidebar-accent: #6DA9B3;
 }
 
 /* 94. Framboesa & Neve (claro) */
@@ -2517,6 +3002,11 @@ body.theme-94 {
   --text-muted: #55625A;
   --border: #F2DCE4;
   color-scheme: light;
+  --primary-btn: #B83B67;
+  --primary-btn-hover: #9E3359;
+  --on-primary: #FFFFFF;
+  --primary-text: #B53A66;
+  --sidebar-accent: #D2829E;
 }
 
 /* 95. Trigo & Pergaminho (claro) */
@@ -2533,6 +3023,11 @@ body.theme-95 {
   --text-muted: #546358;
   --border: #EEE6D6;
   color-scheme: light;
+  --primary-btn: #956E1A;
+  --primary-btn-hover: #805F16;
+  --on-primary: #FFFFFF;
+  --primary-text: #87661C;
+  --sidebar-accent: #BDA165;
 }
 
 /* 96. Pinho & Névoa (claro) */
@@ -2549,6 +3044,11 @@ body.theme-96 {
   --text-muted: #51645A;
   --border: #D8E4DF;
   color-scheme: light;
+  --primary-btn: #266B4D;
+  --primary-btn-hover: #215C42;
+  --on-primary: #FFFFFF;
+  --primary-text: #266B4D;
+  --sidebar-accent: #7DA694;
 }
 
 /* 97. Céu Limpo & Cristal (claro) */
@@ -2565,6 +3065,11 @@ body.theme-97 {
   --text-muted: #51635C;
   --border: #D7E6F2;
   color-scheme: light;
+  --primary-btn: #2272B8;
+  --primary-btn-hover: #1D629E;
+  --on-primary: #FFFFFF;
+  --primary-text: #216DAF;
+  --sidebar-accent: #72A5D2;
 }
 
 /* 98. Hibisco & Linho (claro) */
@@ -2581,6 +3086,11 @@ body.theme-98 {
   --text-muted: #556259;
   --border: #F3DDE0;
   color-scheme: light;
+  --primary-btn: #BE4152;
+  --primary-btn-hover: #A33847;
+  --on-primary: #FFFFFF;
+  --primary-text: #B43F4F;
+  --sidebar-accent: #D58590;
 }
 
 /* 99. Sândalo & Creme (claro) */
@@ -2597,6 +3107,11 @@ body.theme-99 {
   --text-muted: #546358;
   --border: #EBE1DB;
   color-scheme: light;
+  --primary-btn: #8F5A38;
+  --primary-btn-hover: #7B4D30;
+  --on-primary: #FFFFFF;
+  --primary-text: #8F5A38;
+  --sidebar-accent: #B79580;
 }
 
 /* 100. Íris & Bruma (claro) */
@@ -2613,6 +3128,11 @@ body.theme-100 {
   --text-muted: #52635C;
   --border: #DEDDF4;
   color-scheme: light;
+  --primary-btn: #4A42C4;
+  --primary-btn-hover: #4039A9;
+  --on-primary: #FFFFFF;
+  --primary-text: #4A42C4;
+  --sidebar-accent: #928EDC;
 }
 
     /* Modal e Galeria dos 100 Temas */
@@ -2760,14 +3280,14 @@ body.theme-100 {
     <div class="lock-card">
       <div class="lock-badge">🔒</div>
       <h3>Aponta Protegido</h3>
-      <p id="lock-reason-text" style="color:#B8C7BE; margin-top:4px;">Digite seu PIN para acessar suas notas</p>
+      <p id="lock-reason-text" style="color:var(--sidebar-text-soft); margin-top:4px;">Digite seu PIN para acessar suas notas</p>
       <input type="password" inputmode="numeric" autocomplete="off" id="pin-input" maxlength="12" placeholder="••••" onkeydown="if(event.key==='Enter') unlockWithPin()">
       <p id="lock-message" role="alert" style="color:#FCA5A5; min-height:20px; margin:0 0 10px; font-size:13px;"></p>
       <div style="display:flex; gap:8px;">
         <button class="btn" id="pin-unlock-btn" style="flex:1;" onclick="unlockWithPin()">Desbloquear</button>
-        <button class="btn" id="bio-unlock-btn" style="background:#2563EB; display:none;" onclick="unlockWithBiometrics()">👆 Biometria</button>
+        <button class="btn" id="bio-unlock-btn" style="display:none;" onclick="unlockWithBiometrics()">👆 Biometria</button>
       </div>
-      <button class="btn btn-ghost" id="forgot-pin-btn" style="margin-top:12px; border:none; color:#B8C7BE; font-size:12px;" onclick="forgotPin()">Esqueci o PIN</button>
+      <button class="btn btn-ghost" id="forgot-pin-btn" style="margin-top:12px; border:none; color:var(--sidebar-text-soft); font-size:12px;" onclick="forgotPin()">Esqueci o PIN</button>
     </div>
   </div>
 
@@ -2784,18 +3304,18 @@ body.theme-100 {
         <svg class="brand-logo-svg" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <defs>
             <linearGradient id="apontaGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#29A366"/>
-              <stop offset="100%" stop-color="#114B2E"/>
+              <stop offset="0%" style="stop-color:var(--primary)"/>
+              <stop offset="100%" style="stop-color:var(--primary-btn-hover)"/>
             </linearGradient>
           </defs>
           <rect width="512" height="512" rx="118" fill="url(#apontaGrad)"/>
-          <rect x="136" y="112" width="240" height="288" rx="28" fill="#FCFDFA" fill-opacity="0.96"/>
-          <rect x="114" y="148" width="36" height="24" rx="12" fill="#8EF0BE"/>
-          <rect x="114" y="244" width="36" height="24" rx="12" fill="#8EF0BE"/>
-          <rect x="114" y="340" width="36" height="24" rx="12" fill="#8EF0BE"/>
-          <path d="M192 204h128M192 258h128M192 312h86" stroke="#185A39" stroke-width="22" stroke-linecap="round"/>
-          <circle cx="356" cy="348" r="54" fill="#1E7E4E"/>
-          <path d="M332 348l16 16 32-34" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="136" y="112" width="240" height="288" rx="28" style="fill:var(--bg-editor)" fill-opacity="0.96"/>
+          <rect x="114" y="148" width="36" height="24" rx="12" style="fill:var(--sidebar-accent)"/>
+          <rect x="114" y="244" width="36" height="24" rx="12" style="fill:var(--sidebar-accent)"/>
+          <rect x="114" y="340" width="36" height="24" rx="12" style="fill:var(--sidebar-accent)"/>
+          <path d="M192 204h128M192 258h128M192 312h86" style="stroke:var(--primary-text)" stroke-width="22" stroke-linecap="round"/>
+          <circle cx="356" cy="348" r="54" style="fill:var(--primary-btn)"/>
+          <path d="M332 348l16 16 32-34" fill="none" style="stroke:var(--on-primary)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <span>Aponta</span>
       </div>
@@ -3047,7 +3567,7 @@ body.theme-100 {
         <div class="account-meta">
           <div class="account-name" id="cloud-account-name" style="color:var(--text-main);">Google não conectado</div>
           <div class="account-email" id="cloud-account-email" style="color:var(--text-secondary);">Nenhuma conta conectada</div>
-          <div class="account-sync" id="cloud-sync-status" style="color:var(--primary);">● Google não conectado</div>
+          <div class="account-sync" id="cloud-sync-status" style="color:var(--primary-text);">● Google não conectado</div>
         </div>
       </div>
       <p id="cloud-account-status" style="margin-top:8px; font-weight:600;">Conta Google: não conectada</p>
@@ -3086,7 +3606,7 @@ body.theme-100 {
         <option value="60">60 minutos</option>
       </select>
       <div style="margin-top:12px;">
-        <button class="btn" style="background:#2563EB; width:100%;" onclick="registerBiometrics()">👆 Registrar Biometria do Dispositivo</button>
+        <button class="btn" style="width:100%;" onclick="registerBiometrics()">👆 Registrar Biometria do Dispositivo</button>
       </div>
       <div class="modal-actions">
         <button class="btn btn-light" onclick="closeModal('security-modal')">Fechar</button>
@@ -4063,9 +4583,9 @@ body.theme-100 {
       ['all', 'claro', 'escuro'].forEach(m => {
         const el = document.getElementById('tf-' + m);
         if (el) {
-          el.style.background = themeGalleryFilter === m ? 'var(--primary)' : '';
-          el.style.color = themeGalleryFilter === m ? '#fff' : '';
-          el.style.borderColor = themeGalleryFilter === m ? 'var(--primary)' : '';
+          el.style.background = themeGalleryFilter === m ? 'var(--primary-btn)' : '';
+          el.style.color = themeGalleryFilter === m ? 'var(--on-primary)' : '';
+          el.style.borderColor = themeGalleryFilter === m ? 'var(--primary-btn)' : '';
         }
       });
 
@@ -4764,7 +5284,7 @@ body.theme-100 {
       box.style.display = 'flex';
       box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       if (driveId && att.source === 'gdrive') {
-        stage.innerHTML = '<p style="color:#E5EDE8; padding:26px;">Abrindo do seu Drive…</p>';
+        stage.innerHTML = '<p style="color:var(--sidebar-text); padding:26px;">Abrindo do seu Drive…</p>';
         try {
           const blob = await downloadDriveBlob(driveId);
           currentViewerBlobUrl = URL.createObjectURL(blob);
