@@ -724,7 +724,7 @@
       margin-bottom: 5px;
       color: var(--text-main);
     }
-    .modal-box input, .modal-box textarea {
+    .modal-box input, .modal-box textarea, .modal-box select {
       width: 100%;
       padding: 9px 11px;
       border-radius: var(--radius-sm);
@@ -734,7 +734,7 @@
       background: var(--bg-editor);
       outline: none;
     }
-    .modal-box input:focus, .modal-box textarea:focus { border-color: var(--primary); }
+    .modal-box input:focus, .modal-box textarea:focus, .modal-box select:focus { border-color: var(--primary); }
     .modal-actions {
       margin-top: 20px;
       display: flex;
@@ -852,7 +852,7 @@
     <div class="sidebar-footer">
       <button class="btn btn-ghost" onclick="openModal('cloud-modal')" title="Sincronização na nuvem">☁️ Nuvem</button>
       <button class="btn btn-ghost" onclick="openModal('drive-modal')" title="Google Drive API (400 GB)">📁 Drive API</button>
-      <button class="btn btn-ghost" onclick="openModal('security-modal')" title="PIN e Biometria">🔐 Cofre</button>
+      <button class="btn btn-ghost" onclick="openModal('security-modal')" title="PIN, Biometria e Inatividade">🔐 Cofre</button>
       <button class="btn btn-ghost" onclick="exportBackup()" title="Baixar backup JSON">💾 Backup</button>
       <button class="btn btn-ghost full-span" onclick="lockNow()" title="Bloquear agora">🔒 Bloquear agora</button>
       <button class="btn btn-ghost full-span" onclick="document.getElementById('import-file').click()" title="Restaurar backup JSON">📥 Importar Backup</button>
@@ -895,6 +895,7 @@
       <input type="file" id="drive-file-input" style="display:none;" multiple onchange="handleDriveFileSelect(event)">
 
       <div class="toolbar-right">
+        <button class="tool-btn" id="quick-lock-btn" onclick="lockNow('Bloqueado manualmente. Digite seu PIN para voltar.')" title="Bloquear agora">🔒 Bloquear</button>
         <button class="tool-btn" onclick="forceSyncNow()" title="Sincronizar agora com a nuvem">🔄 Sincronizar</button>
         <span class="sync-pill" id="sync-status">● Local</span>
         <button class="btn btn-danger-soft" onclick="deleteCurrentNote()" title="Excluir nota">🗑️ Excluir</button>
@@ -940,7 +941,7 @@
 
     <div class="editor-statusbar">
       <span id="word-count">0 palavras • 0 caracteres</span>
-      <span>Aponta • Drive 400 GB + Nuvem Integrada</span>
+      <span id="statusbar-security-info">Aponta • Drive 400 GB + Nuvem Integrada</span>
     </div>
   </main>
 
@@ -1005,21 +1006,34 @@
     </div>
   </div>
 
-  <!-- Modal Segurança (PIN e Biometria) -->
+  <!-- Modal Segurança (PIN, Biometria e Bloqueio por Inatividade) -->
   <div class="modal" id="security-modal">
     <div class="modal-box">
-      <h3>🔐 PIN e Biometria</h3>
-      <p>A entrada é sempre com PIN ou biometria deste aparelho. O PIN não fica guardado em texto puro e, com o Google conectado, o mesmo PIN vale em todos os aparelhos. Não dá para remover o PIN, só trocar. Aviso honesto: o PIN é a porteira do aparelho; as notas locais não são criptografadas por ele.</p>
-      <label>Novo PIN (4 a 12 dígitos):</label>
+      <h3>🔐 Cofre: PIN, Biometria e Inatividade</h3>
+      <p>A entrada é sempre com PIN ou biometria deste aparelho. O PIN não fica guardado em texto puro e, com o Google conectado, o mesmo PIN vale em todos os aparelhos. Não dá para remover o PIN, só trocar: deixe os campos do PIN vazios para manter o PIN atual e mudar só o tempo de bloqueio. Aviso honesto: o PIN é a porteira do aparelho; as notas locais não são criptografadas por ele.</p>
+      <label>Novo PIN (4 a 12 dígitos, vazio mantém o atual):</label>
       <input type="password" inputmode="numeric" autocomplete="new-password" id="new-pin-input" maxlength="12" placeholder="Novo PIN">
       <label>Repita o novo PIN:</label>
       <input type="password" inputmode="numeric" autocomplete="new-password" id="new-pin-confirm" maxlength="12" placeholder="Repita o novo PIN">
+      <label>Bloqueio automático por inatividade:</label>
+      <select id="inactivity-timeout-select">
+        <option value="0">Desativado</option>
+        <option value="1">1 minuto</option>
+        <option value="2">2 minutos</option>
+        <option value="5">5 minutos</option>
+        <option value="10">10 minutos</option>
+        <option value="15">15 minutos</option>
+        <option value="30">30 minutos</option>
+        <option value="45">45 minutos</option>
+        <option value="50">50 minutos</option>
+        <option value="60">60 minutos</option>
+      </select>
       <div style="margin-top:12px;">
         <button class="btn" style="background:#2563EB; width:100%;" onclick="registerBiometrics()">👆 Registrar Biometria do Dispositivo</button>
       </div>
       <div class="modal-actions">
         <button class="btn btn-light" onclick="closeModal('security-modal')">Fechar</button>
-        <button class="btn" onclick="savePinSetting()">Trocar PIN</button>
+        <button class="btn" onclick="saveSecuritySettings()">Salvar Segurança</button>
       </div>
     </div>
   </div>
@@ -1059,10 +1073,14 @@
     let lockMode = 'unlock'; // unlock | create | confirm | reset | reset-confirm
     let pendingPin = '';
     let lockTimer = null;
+    let inactivityTimerId = null;
+    let inactivityMonitorReady = false;
     const ALLOWED_EMAIL = 'wacacio2020@gmail.com';
 
     window.onload = async () => {
       await migratePlainPin();
+      setupInactivityMonitor();
+      updateSecurityStatusUI();
       setupLockScreen();
     };
 
@@ -1754,11 +1772,11 @@
       catch { return { fails: 0, until: 0 }; }
     }
     function lockMessage(msg) { document.getElementById('lock-message').textContent = msg || ''; }
-    function setupLockScreen() {
+    function setupLockScreen(reason) {
       const hasPin = !!getVerifier();
       lockMode = hasPin ? 'unlock' : 'create';
       document.getElementById('lock-reason-text').textContent = hasPin
-        ? 'Digite seu PIN para acessar suas notas'
+        ? (reason || 'Digite seu PIN para acessar suas notas')
         : 'Primeira vez: crie um PIN de 4 a 12 dígitos. Ele vai ser pedido toda vez que abrir.';
       document.getElementById('pin-unlock-btn').textContent = hasPin ? 'Desbloquear' : 'Criar PIN';
       document.getElementById('forgot-pin-btn').style.display = hasPin ? '' : 'none';
@@ -1794,16 +1812,57 @@
       document.getElementById('lock-screen').style.display = 'none';
       appUnlocked = true;
       startApp();
+      updateSecurityStatusUI();
+      resetInactivityTimer();
     }
-    function lockNow() {
+    function lockNow(reason) {
       appUnlocked = false;
+      if (inactivityTimerId) { clearTimeout(inactivityTimerId); inactivityTimerId = null; }
       closeMediaViewer();
       document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
-      setupLockScreen();
+      setupLockScreen(reason);
+    }
+    /* Bloqueio por inatividade (novidade do arquivo completo), sem enfraquecer a entrada:
+       o PIN continua obrigatório; aqui só muda depois de quanto tempo sem uso ele bloqueia.
+       Sem escolha salva, vale 5 minutos (o comportamento seguro que já existia). */
+    function inactivityMinutes() {
+      const saved = localStorage.getItem('aponta_inactivity_minutes');
+      const minutes = saved === null ? 5 : parseInt(saved, 10);
+      return Number.isFinite(minutes) && minutes >= 0 ? minutes : 5;
+    }
+    function resetInactivityTimer() {
+      if (inactivityTimerId) { clearTimeout(inactivityTimerId); inactivityTimerId = null; }
+      if (!appUnlocked) return;
+      const minutes = inactivityMinutes();
+      if (minutes > 0) {
+        inactivityTimerId = setTimeout(() => {
+          lockNow('Bloqueado após ' + minutes + ' min de inatividade. Digite seu PIN para voltar.');
+        }, minutes * 60 * 1000);
+      }
+    }
+    function setupInactivityMonitor() {
+      if (inactivityMonitorReady) return;
+      inactivityMonitorReady = true;
+      ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'].forEach(evt => {
+        window.addEventListener(evt, resetInactivityTimer, { passive: true });
+      });
+    }
+    function updateSecurityStatusUI() {
+      const minutes = inactivityMinutes();
+      const statusInfo = document.getElementById('statusbar-security-info');
+      if (statusInfo) {
+        statusInfo.textContent = 'Aponta • Drive 400 GB + Nuvem Integrada' +
+          (minutes > 0 ? ' • Bloqueio: ' + minutes + ' min' : ' • Bloqueio por inatividade desativado');
+      }
+      const select = document.getElementById('inactivity-timeout-select');
+      if (select) select.value = String(minutes);
     }
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { window._apontaHiddenAt = Date.now(); }
-      else if (appUnlocked && window._apontaHiddenAt && Date.now() - window._apontaHiddenAt > 5 * 60 * 1000) lockNow();
+      else if (appUnlocked && window._apontaHiddenAt && inactivityMinutes() > 0 &&
+               Date.now() - window._apontaHiddenAt > inactivityMinutes() * 60 * 1000) {
+        lockNow('Bloqueado após ' + inactivityMinutes() + ' min fora do aplicativo. Digite seu PIN para voltar.');
+      }
     });
 
     async function unlockWithPin() {
@@ -1843,19 +1902,36 @@
       refreshLockWait();
     }
 
-    async function savePinSetting() {
+    async function saveSecuritySettings() {
       const pin = document.getElementById('new-pin-input').value.trim();
       const confirmPin = document.getElementById('new-pin-confirm').value.trim();
-      if (!validPin(pin)) { alert('O PIN precisa ter de 4 a 12 dígitos, só números.'); return; }
-      if (pin !== confirmPin) { alert('Os PINs não bateram. Tente de novo.'); return; }
-      const verifier = await makeVerifier(pin);
-      localStorage.setItem('aponta_pin_verifier', JSON.stringify(verifier));
+      const minutes = parseInt(document.getElementById('inactivity-timeout-select').value, 10);
+      let pinChanged = false;
+      if (pin || confirmPin) {
+        if (!validPin(pin)) { alert('O PIN precisa ter de 4 a 12 dígitos, só números. Para manter o PIN atual, deixe os dois campos vazios.'); return; }
+        if (pin !== confirmPin) { alert('Os PINs não bateram. Tente de novo.'); return; }
+        const verifier = await makeVerifier(pin);
+        localStorage.setItem('aponta_pin_verifier', JSON.stringify(verifier));
+        pinChanged = true;
+        if (cloudUser) await uploadVerifier(verifier);
+      }
+      localStorage.setItem('aponta_inactivity_minutes', String(Number.isFinite(minutes) && minutes >= 0 ? minutes : 5));
       document.getElementById('new-pin-input').value = '';
       document.getElementById('new-pin-confirm').value = '';
       closeModal('security-modal');
-      if (cloudUser) await uploadVerifier(verifier);
-      alert(cloudUser ? 'PIN trocado. Ele vale neste aparelho e nos outros ao sincronizar.' : 'PIN trocado neste aparelho. Conecte o Google em ☁️ Nuvem para o mesmo PIN valer nos outros aparelhos.');
+      updateSecurityStatusUI();
+      resetInactivityTimer();
+      const timeMsg = inactivityMinutes() > 0
+        ? 'Bloqueio automático após ' + inactivityMinutes() + ' min de inatividade.'
+        : 'Bloqueio automático por inatividade desativado. O PIN continua sendo pedido ao abrir.';
+      if (pinChanged) {
+        alert((cloudUser ? 'PIN trocado. Ele vale neste aparelho e nos outros ao sincronizar. ' : 'PIN trocado neste aparelho. Conecte o Google em ☁️ Nuvem para o mesmo PIN valer nos outros aparelhos. ') + timeMsg);
+      } else {
+        alert('Proteção ativa. PIN atual mantido. ' + timeMsg);
+      }
     }
+    // Nome antigo mantido por compatibilidade; nunca remove o PIN.
+    async function savePinSetting() { return saveSecuritySettings(); }
 
     async function registerBiometrics() {
       if (!window.PublicKeyCredential) { alert('Biometria não disponível neste aparelho/navegador.'); return; }
@@ -1872,6 +1948,8 @@
         });
         localStorage.setItem('aponta_bio_cred', b64url(cred.rawId));
         localStorage.removeItem('aponta_bio');
+        updateSecurityStatusUI();
+        resetInactivityTimer();
         alert('Biometria registrada neste aparelho. Ela destrava a tela; o PIN continua valendo.');
       } catch (err) {
         alert('Não foi possível ativar a biometria: ' + err.message);
@@ -2110,6 +2188,12 @@
       }
       if (id === 'drive-modal') {
         document.getElementById('google-client-id-input').value = localStorage.getItem('aponta_google_client_id') || '';
+      }
+      if (id === 'security-modal') {
+        // Nunca preencher o PIN aqui: ele não existe em texto puro para mostrar.
+        document.getElementById('new-pin-input').value = '';
+        document.getElementById('new-pin-confirm').value = '';
+        document.getElementById('inactivity-timeout-select').value = String(inactivityMinutes());
       }
       document.getElementById(id).style.display = 'flex';
     }
