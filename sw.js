@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aponta-v9';
+const CACHE_NAME = 'aponta-v10';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -37,4 +37,9 @@ self.addEventListener('fetch', (event) => {
       })
       .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
   );
+});
+
+// Banner "Nova versão disponível": o botão Atualizar agora pede para assumir já.
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });

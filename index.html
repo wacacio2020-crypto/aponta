@@ -96,7 +96,7 @@
       border: 1px solid rgba(255, 255, 255, 0.2);
       background: rgba(0, 0, 0, 0.25);
       color: #fff;
-      margin: 18px 0 14px;
+      margin: 18px 0 10px;
       outline: none;
     }
     #lock-screen input:focus { border-color: #4ADE80; }
@@ -136,22 +136,41 @@
     }
     .btn-danger-soft:hover { background: #FFE3E3; transform: none; }
 
+    /* Banner de atualização PWA */
+    #pwa-update-banner {
+      display: none;
+      position: fixed;
+      top: 14px;
+      right: 18px;
+      background: #13221A;
+      color: #F4F7F5;
+      border: 1px solid rgba(110, 231, 168, 0.45);
+      padding: 10px 14px;
+      border-radius: 12px;
+      box-shadow: var(--shadow-md);
+      z-index: 4000;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+
     /* Coluna 1: Navegação e Cadernos */
     .sidebar {
-      width: 255px;
-      min-width: 255px;
+      width: 268px;
+      min-width: 268px;
       background: var(--bg-sidebar);
       color: #E5EDE8;
       display: flex;
       flex-direction: column;
-      padding: 18px 14px;
+      padding: 16px 13px;
       border-right: 1px solid rgba(255, 255, 255, 0.06);
+      overflow-y: auto;
     }
     .brand-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 6px 16px;
+      padding: 0 6px 14px;
     }
     .brand {
       display: flex;
@@ -189,7 +208,7 @@
     .new-note-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
 
     .quick-filters {
-      margin-top: 16px;
+      margin-top: 14px;
       display: flex;
       flex-direction: column;
       gap: 3px;
@@ -203,7 +222,7 @@
       text-transform: uppercase;
       letter-spacing: 0.8px;
       color: #8FA398;
-      padding: 18px 8px 8px;
+      padding: 14px 8px 6px;
     }
     .add-nb-btn {
       background: none;
@@ -219,20 +238,22 @@
 
     .nav-list {
       list-style: none;
-      flex: 1;
+      min-height: 70px;
+      max-height: 190px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 3px;
     }
     .nav-item {
-      padding: 9px 11px;
+      padding: 8px 10px;
       border-radius: var(--radius-sm);
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 14px;
+      gap: 6px;
+      font-size: 13.5px;
       color: #D2DDD7;
       transition: background 0.15s ease;
     }
@@ -242,7 +263,21 @@
       color: #79F2B3;
       font-weight: 600;
     }
-    .nav-left { display: flex; align-items: center; gap: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nav-left { display: flex; align-items: center; gap: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .nav-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .nb-action-btn {
+      background: transparent;
+      border: none;
+      color: #9FB3A8;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 2px 4px;
+      border-radius: 5px;
+      opacity: 0.55;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    .nav-item:hover .nb-action-btn, .nav-item.active .nb-action-btn { opacity: 1; }
+    .nb-action-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
     .count-pill {
       font-size: 11px;
       background: rgba(255, 255, 255, 0.09);
@@ -251,27 +286,55 @@
       border-radius: 999px;
     }
 
-    .account-card { margin-top:12px; padding:11px; border:1px solid rgba(255,255,255,0.12); border-radius:12px; background:rgba(255,255,255,0.06); }
-    .account-row { display:flex; align-items:center; gap:10px; min-width:0; }
-    .account-avatar { width:40px; height:40px; border-radius:50%; flex-shrink:0; display:grid; place-items:center; overflow:hidden; background:#1E7E4E; color:#fff; font-weight:700; font-size:16px; }
-    .account-avatar img { width:100%; height:100%; object-fit:cover; display:block; }
-    .account-meta { min-width:0; flex:1; }
-    .account-name { font-size:13.5px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .account-email { font-size:11.5px; color:#B8C7BE; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .account-sync { font-size:11.5px; color:#8EF0BE; margin-top:2px; }
-    .account-actions { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:10px; }
-    .account-actions .btn { padding:8px 6px; font-size:12px; }
-    .drive-seal { color:#1D4ED8; font-weight:700; }
-    .inline-seal { color:var(--primary); font-weight:700; }
+    /* Etiquetas clicáveis na barra lateral */
+    .tags-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding: 2px 6px 6px;
+      max-height: 88px;
+      overflow-y: auto;
+    }
+    .tag-chip {
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #CBE0D4;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tag-chip:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+    .tag-chip.active {
+      background: var(--bg-sidebar-active);
+      border-color: #6EE7A8;
+      color: #79F2B3;
+      font-weight: 600;
+    }
+
+    .account-card { margin-top: 10px; padding: 10px; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; background: rgba(255,255,255,0.06); }
+    .account-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .account-avatar { width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; overflow: hidden; background: #1E7E4E; color: #fff; font-weight: 700; font-size: 15px; }
+    .account-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .account-meta { min-width: 0; flex: 1; }
+    .account-name { font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .account-email { font-size: 11px; color: #B8C7BE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .account-sync { font-size: 11px; color: #8EF0BE; margin-top: 2px; }
+    .account-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 9px; }
+    .account-actions .btn { padding: 7px 6px; font-size: 11.5px; }
+    .drive-seal { color: #1D4ED8; font-weight: 700; }
+    .inline-seal { color: var(--primary); font-weight: 700; }
 
     .sidebar-footer {
-      margin-top: 12px;
-      padding-top: 12px;
+      margin-top: 10px;
+      padding-top: 10px;
       border-top: 1px solid rgba(255, 255, 255, 0.09);
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 7px;
+      gap: 6px;
     }
+    .sidebar-footer .btn { padding: 8px 8px; font-size: 12px; }
     .sidebar-footer .full-span { grid-column: span 2; }
 
     /* Coluna 2: Lista de Notas */
@@ -284,7 +347,7 @@
       flex-direction: column;
     }
     .panel-top {
-      padding: 16px 16px 12px;
+      padding: 15px 15px 11px;
       border-bottom: 1px solid var(--border);
       background: var(--bg-surface);
     }
@@ -292,10 +355,46 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
+      gap: 8px;
+      margin-bottom: 9px;
     }
-    .panel-title-row h2 { font-size: 17px; font-weight: 700; color: var(--text-main); }
-    .notes-count-label { font-size: 12px; color: var(--text-muted); }
+    .panel-title-row h2 {
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .notes-count-label { font-size: 12px; color: var(--text-muted); flex-shrink: 0; }
+
+    .panel-sub-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .mini-pill-btn {
+      background: var(--bg-list);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mini-pill-btn:hover {
+      background: var(--accent-soft);
+      border-color: #B7DEC8;
+      color: var(--primary);
+    }
+    .mini-pill-btn.danger:hover {
+      background: #FFF0F0;
+      border-color: #FFD6D6;
+      color: var(--danger);
+    }
 
     .search-box { position: relative; }
     .search-box input {
@@ -335,7 +434,7 @@
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 13px 14px;
+      padding: 12px 13px;
       cursor: pointer;
       transition: all 0.15s ease;
       box-shadow: var(--shadow-sm);
@@ -348,6 +447,10 @@
       background: var(--accent-soft);
       border-color: var(--primary);
       box-shadow: 0 0 0 1px var(--primary);
+    }
+    .note-card.trashed {
+      opacity: 0.88;
+      border-style: dashed;
     }
     .note-card-top {
       display: flex;
@@ -415,21 +518,21 @@
       min-width: 0;
     }
     .toolbar {
-      padding: 10px 24px;
+      padding: 9px 20px;
       border-bottom: 1px solid var(--border);
       background: var(--bg-surface);
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-wrap: wrap;
     }
     .tool-btn {
       background: var(--bg-editor);
       color: var(--text-main);
       border: 1px solid var(--border);
-      padding: 6px 10px;
+      padding: 6px 9px;
       border-radius: 7px;
-      font-size: 12.5px;
+      font-size: 12px;
       cursor: pointer;
       transition: all 0.14s ease;
     }
@@ -453,13 +556,14 @@
       width: 1px;
       height: 18px;
       background: var(--border);
-      margin: 0 3px;
+      margin: 0 2px;
     }
     .toolbar-right {
       margin-left: auto;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      flex-wrap: wrap;
     }
     .sync-pill {
       font-size: 12px;
@@ -468,6 +572,20 @@
       border-radius: 999px;
       background: var(--accent-soft);
       color: var(--primary);
+    }
+
+    /* Aviso de nota na lixeira */
+    .trash-banner {
+      display: none;
+      background: #FFF8E6;
+      border-bottom: 1px solid #FDE68A;
+      color: #92400E;
+      padding: 10px 24px;
+      font-size: 13px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
 
     .editor-container {
@@ -514,7 +632,7 @@
       outline: none;
     }
     .meta-select:focus, .meta-tags-input:focus { border-color: var(--primary); }
-    .meta-tags-input { width: 185px; }
+    .meta-tags-input { width: 205px; }
 
     /* Galeria de Anexos (Google Drive + Mídias/PDFs) */
     .attachments-section {
@@ -643,6 +761,8 @@
       line-height: 1.7;
       color: var(--text-main);
     }
+    #editor-content a { color: #1D4ED8; text-decoration: underline; }
+    #editor-content hr { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
     #editor-content blockquote {
       border-left: 3px solid var(--primary);
       padding-left: 14px;
@@ -674,6 +794,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
       font-size: 12px;
       color: var(--text-muted);
     }
@@ -764,19 +885,21 @@
         padding: 12px 14px;
       }
       .brand-row { padding-bottom: 10px; }
-      .quick-filters, .section-header, .nav-list {
+      .quick-filters, .section-header, .nav-list, .tags-cloud {
         flex-direction: row;
         overflow-x: auto;
         margin-top: 6px;
         padding: 0 0 6px;
         gap: 6px;
+        max-height: none;
       }
       .nav-item { white-space: nowrap; padding: 7px 11px; }
+      .nb-action-btn { opacity: 1; }
       .sidebar-footer { grid-template-columns: repeat(3, 1fr); }
       .notes-panel {
         width: 100%;
         min-width: 0;
-        max-height: 250px;
+        max-height: 270px;
         border-right: none;
         border-bottom: 1px solid var(--border);
       }
@@ -788,6 +911,13 @@
   </style>
 </head>
 <body>
+
+  <!-- Banner de nova versão PWA (Service Worker) -->
+  <div id="pwa-update-banner" role="status">
+    <span>✨ Nova versão do Aponta disponível!</span>
+    <button class="btn" style="padding:5px 10px; font-size:12px;" onclick="applyPwaUpdate()">Atualizar agora</button>
+    <button class="btn btn-ghost" style="padding:4px 8px; font-size:12px;" onclick="document.getElementById('pwa-update-banner').style.display='none'">✕</button>
+  </div>
 
   <!-- Tela de Bloqueio PIN / Biometria -->
   <div id="lock-screen">
@@ -811,7 +941,7 @@
     <div class="progress-track"><div class="progress-fill" id="upload-progress-bar"></div></div>
   </div>
 
-  <!-- Coluna 1: Navegação e Cadernos -->
+  <!-- Coluna 1: Navegação, Cadernos, Etiquetas e Lixeira -->
   <aside class="sidebar">
     <div class="brand-row">
       <div class="brand">
@@ -835,7 +965,7 @@
       </div>
     </div>
 
-    <button class="new-note-btn" onclick="createNewNote()">
+    <button class="new-note-btn" onclick="createNewNote()" title="Atalho: Ctrl + Alt + N">
       <span>＋</span>
       <span>Nova Nota</span>
     </button>
@@ -853,6 +983,10 @@
         <span class="nav-left">🎬 Mídias e PDFs</span>
         <span class="count-pill" id="count-media">0</span>
       </div>
+      <div class="nav-item" id="filter-trash" onclick="setFilter('trash', 'Lixeira')">
+        <span class="nav-left">🗑️ Lixeira</span>
+        <span class="count-pill" id="count-trash">0</span>
+      </div>
     </div>
 
     <div class="section-header">
@@ -861,6 +995,11 @@
     </div>
 
     <ul class="nav-list" id="notebook-list"></ul>
+
+    <div class="section-header" id="tags-section-header" style="display:none;">
+      <span>Etiquetas</span>
+    </div>
+    <div class="tags-cloud" id="tags-cloud" style="display:none;"></div>
 
     <div class="account-card" id="account-card" aria-label="Conta Google e sincronização">
       <div class="account-row">
@@ -873,7 +1012,7 @@
       </div>
       <div class="account-actions">
         <button class="btn" id="account-connect-btn" onclick="connectGoogleFromSidebar()">☁️ Conectar Google</button>
-        <button class="btn btn-ghost" id="account-sync-btn" onclick="forceSyncNow()">🔄 Sincronizar agora</button>
+        <button class="btn btn-ghost" id="account-sync-btn" onclick="forceSyncNow()">🔄 Sincronizar</button>
       </div>
     </div>
 
@@ -897,8 +1036,9 @@
       </div>
       <div class="search-box">
         <span class="search-icon">🔍</span>
-        <input type="text" id="search-input" placeholder="Buscar por título, texto, anexo ou #tag..." oninput="renderNotesList()">
+        <input type="text" id="search-input" placeholder="Buscar título, texto, anexo ou #tag... (Ctrl+Shift+F)" oninput="renderNotesList()">
       </div>
+      <div class="panel-sub-actions" id="panel-sub-actions"></div>
     </div>
 
     <div class="notes-list" id="notes-list"></div>
@@ -912,11 +1052,15 @@
       <button class="tool-btn" onclick="execCmd('underline')" title="Sublinhado"><u>U</u></button>
       <button class="tool-btn" onclick="execCmd('strikeThrough')" title="Riscado"><s>S</s></button>
       <button class="tool-btn" onclick="highlightSelection()" title="Marcar texto">🖍️ Marca</button>
+      <button class="tool-btn" onclick="execCmd('removeFormat')" title="Limpar formatação">🧹 Limpar</button>
       <div class="tool-divider"></div>
       <button class="tool-btn" onclick="execCmd('insertUnorderedList')" title="Lista">• Lista</button>
       <button class="tool-btn" onclick="execCmd('insertOrderedList')" title="Lista numerada">1. Lista</button>
       <button class="tool-btn" onclick="insertTodo()" title="Checklist">☑ Tarefa</button>
       <button class="tool-btn" onclick="execCmd('formatBlock', 'blockquote')" title="Citação">❝ Citar</button>
+      <button class="tool-btn" onclick="insertHorizontalRule()" title="Inserir linha divisória">— Linha</button>
+      <button class="tool-btn" onclick="insertTextLink()" title="Inserir link no texto">🌐 Link</button>
+      <button class="tool-btn" onclick="insertDateTime()" title="Inserir data e hora atual">🕒 Data/Hora</button>
       <div class="tool-divider"></div>
       <button class="tool-btn tool-btn-drive" onclick="triggerDriveUpload()" title="Anexar arquivo: até 100 KB fica na nota; maior vai para o seu Google Drive">📎 Anexar</button>
       <button class="tool-btn" onclick="openModal('link-media-modal')" title="Vincular arquivo já existente no Google Drive ou URL">🔗 Link Mídia/Drive</button>
@@ -924,9 +1068,18 @@
 
       <div class="toolbar-right">
         <button class="tool-btn" id="quick-lock-btn" onclick="lockNow('Bloqueado manualmente. Digite seu PIN para voltar.')" title="Bloquear agora">🔒 Bloquear</button>
-        <button class="tool-btn" onclick="forceSyncNow()" title="Sincronizar agora com a nuvem">🔄 Sincronizar agora</button>
-        <span class="sync-pill" id="sync-status">● Local</span>
-        <button class="btn btn-danger-soft" onclick="deleteCurrentNote()" title="Excluir nota">🗑️ Excluir</button>
+        <button class="tool-btn" onclick="forceSyncNow()" title="Sincronizar agora com a nuvem">🔄 Sincronizar</button>
+        <span class="sync-pill" id="sync-status">● Google não conectado</span>
+        <button class="btn" id="restore-note-btn" style="display:none;" onclick="restoreCurrentNote()" title="Restaurar nota da lixeira">♻️ Restaurar</button>
+        <button class="btn btn-danger-soft" id="delete-note-btn" onclick="deleteCurrentNote()" title="Mover para lixeira">🗑️ Lixeira</button>
+      </div>
+    </div>
+
+    <div class="trash-banner" id="trash-banner">
+      <span>🗑️ Esta nota está na <strong>Lixeira</strong>. Restaure para voltar a editar normalmente ou exclua definitivamente.</span>
+      <div style="display:flex; gap:8px;">
+        <button class="btn" style="padding:5px 11px; font-size:12px;" onclick="restoreCurrentNote()">♻️ Restaurar nota</button>
+        <button class="btn btn-danger-soft" style="padding:5px 11px; font-size:12px;" onclick="deleteCurrentNote()">Excluir de vez</button>
       </div>
     </div>
 
@@ -1008,7 +1161,7 @@
     <div class="modal-box">
       <h3>📁 Google Drive do Aponta</h3>
       <p>Arquivos <strong>maiores que 100 KB</strong> vão para a pasta <strong>Aponta</strong> do seu Google Drive, sem link público. A nota guarda só a referência e mostra o selo <strong>☁️ No seu Drive</strong>. Arquivos até 100 KB ficam na própria nota.</p>
-      <p id="drive-account-status" style="margin-top:8px; font-weight:600;">Drive: aguardando configuração</p>
+      <p id="drive-account-status" style="margin-top:8px; font-weight:600;">Drive: pronto para testar. Toque em “Testar o Drive agora”.</p>
       <label>Google OAuth Client ID:</label>
       <input type="text" id="google-client-id-input" placeholder="123456789-xxxx.apps.googleusercontent.com">
       <p style="margin-top:8px;">O Client ID do seu projeto no Google Cloud já vem embutido no Aponta — não precisa colar em cada aparelho. O campo acima só serve para trocar um dia, se quiser; apagar o campo e salvar volta para o Client ID embutido.</p>
@@ -1087,7 +1240,7 @@
   <script>
     const DEFAULT_NOTEBOOKS = ['Pessoal', 'Trabalho', 'Ideias', 'Mídias & Docs'];
 
-    let notebooks = JSON.parse(localStorage.getItem('aponta_notebooks')) || DEFAULT_NOTEBOOKS;
+    let notebooks = JSON.parse(localStorage.getItem('aponta_notebooks')) || [...DEFAULT_NOTEBOOKS];
     let notes = JSON.parse(localStorage.getItem('aponta_notes')) || [
       {
         id: '1',
@@ -1096,14 +1249,16 @@
         notebook: 'Pessoal',
         tags: '#boas-vindas #aponta',
         starred: true,
+        trashed: false,
         attachments: [],
         updatedAt: new Date().toISOString()
       }
     ];
 
-    let filterMode = 'all';
+    let filterMode = 'all'; // all | starred | media | trash | notebook | tag
     let selectedNotebook = null;
-    let currentNoteId = notes[0]?.id || null;
+    let selectedTag = null;
+    let currentNoteId = notes.find(n => !n.trashed)?.id || notes[0]?.id || null;
     let db = null;
     let auth = null;
     let cloudUser = null;
@@ -1117,13 +1272,15 @@
     let authListenerReady = false;
     let metaUnsub = null;
     let currentViewerBlobUrl = null;
+    let waitingServiceWorker = null;
+
     const DRIVE_INLINE_LIMIT = 100 * 1024;
     const DRIVE_CACHE_NAME = 'aponta-drive-cache-v1';
     const DRIVE_CACHE_FILE_LIMIT = 25 * 1024 * 1024;
     const DRIVE_CACHE_TOTAL_LIMIT = 50 * 1024 * 1024;
     let appUnlocked = false;
     let appStarted = false;
-    let lockMode = 'unlock'; // unlock | create | confirm | reset | reset-confirm
+    let lockMode = 'unlock';
     let pendingPin = '';
     let lockTimer = null;
     let inactivityTimerId = null;
@@ -1142,6 +1299,7 @@
     window.onload = async () => {
       await migratePlainPin();
       setupInactivityMonitor();
+      setupKeyboardShortcuts();
       updateSecurityStatusUI();
       setupLockScreen();
     };
@@ -1153,10 +1311,32 @@
       updateDriveStatus();
       initCloud();
       renderNotebooks();
+      renderTagsCloud();
       renderNotesList();
       updateCounts();
       if (currentNoteId) loadNote(currentNoteId);
-      else updateStats('');
+      else clearEditorUI();
+    }
+
+    function clearEditorUI() {
+      document.getElementById('note-title').value = '';
+      document.getElementById('editor-content').innerHTML = '';
+      document.getElementById('note-tags').value = '';
+      document.getElementById('note-date').textContent = '';
+      document.getElementById('attachments-section').style.display = 'none';
+      document.getElementById('trash-banner').style.display = 'none';
+      document.getElementById('restore-note-btn').style.display = 'none';
+      document.getElementById('delete-note-btn').textContent = '🗑️ Lixeira';
+      updateStats('');
+    }
+
+    function saveNotebooksMetadata() {
+      localStorage.setItem('aponta_notebooks', JSON.stringify(notebooks));
+      if (db && cloudUser) {
+        db.collection('users').doc(cloudUser.uid).collection('meta').doc('app')
+          .set({ notebooks }, { merge: true })
+          .catch(err => cloudError('guardar os cadernos na nuvem', err));
+      }
     }
 
     function renderNotebooks() {
@@ -1166,14 +1346,24 @@
       listEl.innerHTML = '';
       selectEl.innerHTML = '';
 
-      notebooks.forEach(nb => {
-        const count = notes.filter(n => n.notebook === nb).length;
+      notebooks.forEach((nb, nbIndex) => {
+        const count = notes.filter(n => !n.trashed && n.notebook === nb).length;
         const li = document.createElement('li');
         li.className = 'nav-item' + (filterMode === 'notebook' && selectedNotebook === nb ? ' active' : '');
         li.onclick = () => setFilter('notebook', nb, nb);
+
+        const isDefaultPrimary = (nb === 'Pessoal');
+        const actionsHtml = isDefaultPrimary ? '' : `
+          <button class="nb-action-btn" title="Renomear caderno" onclick="renameNotebook(event, ${nbIndex})">✏️</button>
+          <button class="nb-action-btn" title="Excluir caderno" onclick="deleteNotebook(event, ${nbIndex})">✕</button>
+        `;
+
         li.innerHTML = `
           <span class="nav-left">📓 ${escapeHtml(nb)}</span>
-          <span class="count-pill">${count}</span>
+          <span class="nav-right">
+            ${actionsHtml}
+            <span class="count-pill">${count}</span>
+          </span>
         `;
         listEl.appendChild(li);
 
@@ -1190,8 +1380,7 @@
       if (!name) return;
       if (!notebooks.includes(name)) {
         notebooks.push(name);
-        localStorage.setItem('aponta_notebooks', JSON.stringify(notebooks));
-        if (db && cloudUser) db.collection('users').doc(cloudUser.uid).collection('meta').doc('app').set({ notebooks }, { merge: true }).catch(err => cloudError('guardar o caderno na nuvem', err));
+        saveNotebooksMetadata();
       }
       input.value = '';
       closeModal('notebook-modal');
@@ -1202,19 +1391,168 @@
       }
     }
 
-    function setFilter(mode, label, nbName = null) {
+    function renameNotebook(event, nbIndex) {
+      event.stopPropagation();
+      const oldName = notebooks[nbIndex];
+      if (!oldName) return;
+      const newName = prompt('Novo nome para o caderno "' + oldName + '":', oldName);
+      if (!newName) return;
+      const trimmed = newName.trim();
+      if (!trimmed || trimmed === oldName) return;
+      if (notebooks.includes(trimmed)) {
+        alert('Já existe um caderno com esse nome.');
+        return;
+      }
+
+      notebooks = notebooks.map(nb => nb === oldName ? trimmed : nb);
+      saveNotebooksMetadata();
+
+      notes.forEach(n => {
+        if (n.notebook === oldName) {
+          n.notebook = trimmed;
+          n.updatedAt = new Date().toISOString();
+          persistNote(n);
+        }
+      });
+
+      if (filterMode === 'notebook' && selectedNotebook === oldName) {
+        selectedNotebook = trimmed;
+        document.getElementById('current-view-title').textContent = trimmed;
+      }
+      renderNotebooks();
+      renderNotesList();
+      if (currentNoteId) loadNote(currentNoteId);
+    }
+
+    function deleteNotebook(event, nbIndex) {
+      event.stopPropagation();
+      const nbName = notebooks[nbIndex];
+      if (!nbName) return;
+      if (nbName === 'Pessoal') return;
+      const affected = notes.filter(n => n.notebook === nbName);
+      const msg = affected.length
+        ? `Excluir o caderno "${nbName}"? As ${affected.length} nota(s) dele serão movidas para "Pessoal".`
+        : `Excluir o caderno vazio "${nbName}"?`;
+      if (!confirm(msg)) return;
+
+      notebooks = notebooks.filter(nb => nb !== nbName);
+      if (!notebooks.includes('Pessoal')) notebooks.unshift('Pessoal');
+      saveNotebooksMetadata();
+
+      affected.forEach(n => {
+        n.notebook = 'Pessoal';
+        n.updatedAt = new Date().toISOString();
+        persistNote(n);
+      });
+
+      if (filterMode === 'notebook' && selectedNotebook === nbName) {
+        setFilter('all', 'Todas as Notas');
+      } else {
+        renderNotebooks();
+        renderNotesList();
+      }
+      if (currentNoteId) loadNote(currentNoteId);
+    }
+
+    /* Etiquetas (#tags) clicáveis */
+    function extractNoteTags(note) {
+      if (!note || !note.tags) return [];
+      const raw = note.tags.split(/[\s,;]+/).map(t => t.trim()).filter(Boolean);
+      return raw.map(t => (t.startsWith('#') ? t.toLowerCase() : '#' + t.toLowerCase()));
+    }
+
+    function renderTagsCloud() {
+      const header = document.getElementById('tags-section-header');
+      const cloud = document.getElementById('tags-cloud');
+      const tagCounts = new Map();
+
+      notes.filter(n => !n.trashed).forEach(n => {
+        Array.from(new Set(extractNoteTags(n))).forEach(tag => {
+          tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+        });
+      });
+
+      if (tagCounts.size === 0) {
+        header.style.display = 'none';
+        cloud.style.display = 'none';
+        cloud.innerHTML = '';
+        return;
+      }
+
+      header.style.display = 'flex';
+      cloud.style.display = 'flex';
+      cloud.innerHTML = '';
+
+      Array.from(tagCounts.entries())
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .forEach(([tag, count]) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tag-chip' + (filterMode === 'tag' && selectedTag === tag ? ' active' : '');
+          btn.textContent = `${tag} (${count})`;
+          btn.onclick = () => {
+            if (filterMode === 'tag' && selectedTag === tag) {
+              setFilter('all', 'Todas as Notas');
+            } else {
+              setFilter('tag', `Etiqueta ${tag}`, null, tag);
+            }
+          };
+          cloud.appendChild(btn);
+        });
+    }
+
+    function setFilter(mode, label, nbName = null, tagName = null) {
       filterMode = mode;
       selectedNotebook = nbName;
+      selectedTag = tagName;
       document.getElementById('current-view-title').textContent = label;
 
       document.getElementById('filter-all').classList.toggle('active', mode === 'all');
       document.getElementById('filter-starred').classList.toggle('active', mode === 'starred');
       document.getElementById('filter-media').classList.toggle('active', mode === 'media');
+      document.getElementById('filter-trash').classList.toggle('active', mode === 'trash');
+
       renderNotebooks();
+      renderTagsCloud();
       renderNotesList();
     }
 
+    function isNoteEmpty(note) {
+      const title = (note.title || '').trim();
+      const text = (note.content || '').replace(/<[^>]*>/g, '').replace(/ /g, ' ').trim();
+      const atts = Array.isArray(note.attachments) ? note.attachments : [];
+      return !title && !text && atts.length === 0;
+    }
+
+    function cleanEmptyNotes() {
+      const emptyNotes = notes.filter(n => !n.trashed && isNoteEmpty(n));
+      if (!emptyNotes.length) {
+        alert('Não há notas vazias para limpar.');
+        return;
+      }
+      if (!confirm(`Mover ${emptyNotes.length} nota(s) completamente vazia(s) para a Lixeira?`)) return;
+
+      emptyNotes.forEach(n => {
+        n.trashed = true;
+        n.trashedAt = new Date().toISOString();
+        n.updatedAt = new Date().toISOString();
+        persistNote(n);
+      });
+
+      const nextActive = notes.find(n => !n.trashed);
+      currentNoteId = nextActive ? nextActive.id : null;
+      renderNotebooks();
+      renderTagsCloud();
+      renderNotesList();
+      updateCounts();
+      if (currentNoteId) loadNote(currentNoteId);
+      else clearEditorUI();
+    }
+
     function createNewNote() {
+      if (filterMode === 'trash') {
+        setFilter('all', 'Todas as Notas');
+      }
       const defaultNb = filterMode === 'notebook' && selectedNotebook
         ? selectedNotebook
         : (notebooks[0] || 'Pessoal');
@@ -1224,8 +1562,9 @@
         title: '',
         content: '',
         notebook: defaultNb,
-        tags: '',
+        tags: filterMode === 'tag' && selectedTag ? selectedTag : '',
         starred: filterMode === 'starred',
+        trashed: false,
         attachments: [],
         updatedAt: new Date().toISOString()
       };
@@ -1233,6 +1572,7 @@
       currentNoteId = newNote.id;
       persistNote(newNote);
       renderNotebooks();
+      renderTagsCloud();
       renderNotesList();
       updateCounts();
       loadNote(newNote.id);
@@ -1253,11 +1593,18 @@
       const selectEl = document.getElementById('note-notebook');
       if (!notebooks.includes(note.notebook) && note.notebook) {
         notebooks.push(note.notebook);
-        localStorage.setItem('aponta_notebooks', JSON.stringify(notebooks));
+        saveNotebooksMetadata();
         renderNotebooks();
       }
       selectEl.value = note.notebook || notebooks[0] || 'Pessoal';
       document.getElementById('note-date').textContent = 'Editado em ' + new Date(note.updatedAt).toLocaleString('pt-BR');
+
+      const isTrashed = Boolean(note.trashed);
+      document.getElementById('trash-banner').style.display = isTrashed ? 'flex' : 'none';
+      document.getElementById('restore-note-btn').style.display = isTrashed ? 'inline-flex' : 'none';
+      const delBtn = document.getElementById('delete-note-btn');
+      delBtn.textContent = isTrashed ? '❌ Excluir de vez' : '🗑️ Lixeira';
+      delBtn.title = isTrashed ? 'Excluir definitivamente' : 'Mover para a Lixeira';
 
       renderAttachments(note);
       updateStats(note.content || '');
@@ -1279,6 +1626,7 @@
       updateStats(note.content);
       persistNote(note);
       renderNotebooks();
+      renderTagsCloud();
       renderNotesList();
       updateCounts();
     }
@@ -1286,7 +1634,7 @@
     function toggleStar(event, id) {
       event.stopPropagation();
       const note = notes.find(n => n.id === id);
-      if (!note) return;
+      if (!note || note.trashed) return;
       note.starred = !note.starred;
       note.updatedAt = new Date().toISOString();
       persistNote(note);
@@ -1294,45 +1642,114 @@
       updateCounts();
     }
 
+    function restoreCurrentNote() {
+      if (!currentNoteId) return;
+      const note = notes.find(n => n.id === currentNoteId);
+      if (!note) return;
+      note.trashed = false;
+      delete note.trashedAt;
+      note.updatedAt = new Date().toISOString();
+      persistNote(note);
+      renderNotebooks();
+      renderTagsCloud();
+      updateCounts();
+      loadNote(note.id);
+    }
+
     function deleteCurrentNote() {
       if (!currentNoteId) return;
-      if (!confirm('Deseja excluir esta nota permanentemente?')) return;
+      const note = notes.find(n => n.id === currentNoteId);
+      if (!note) return;
 
+      if (!note.trashed) {
+        note.trashed = true;
+        note.trashedAt = new Date().toISOString();
+        note.updatedAt = new Date().toISOString();
+        persistNote(note);
+
+        const nextVisible = notes.find(n => !n.trashed);
+        currentNoteId = nextVisible ? nextVisible.id : null;
+        renderNotebooks();
+        renderTagsCloud();
+        renderNotesList();
+        updateCounts();
+        if (currentNoteId) loadNote(currentNoteId);
+        else clearEditorUI();
+        return;
+      }
+
+      if (!confirm('Excluir esta nota definitivamente? Não será possível desfazer.')) return;
       const deletedId = currentNoteId;
       notes = notes.filter(n => n.id !== deletedId);
-      localStorage.setItem('aponta_notes', JSON.stringify(notes));
+      saveLocalNotes();
       if (userNotesRef()) {
         setSyncStatus('⏳ Pendente — sincronizando…');
         userNotesRef().doc(deletedId).delete().then(markSyncedNow).catch(err => cloudError('excluir a nota na nuvem', err));
       }
 
-      currentNoteId = notes[0]?.id || null;
+      const nextInView = filterMode === 'trash' ? notes.find(n => n.trashed) : notes.find(n => !n.trashed);
+      currentNoteId = nextInView ? nextInView.id : null;
       renderNotebooks();
+      renderTagsCloud();
       renderNotesList();
       updateCounts();
+      if (currentNoteId) loadNote(currentNoteId);
+      else clearEditorUI();
+    }
 
-      if (currentNoteId) {
-        loadNote(currentNoteId);
-      } else {
-        document.getElementById('note-title').value = '';
-        document.getElementById('editor-content').innerHTML = '';
-        document.getElementById('note-tags').value = '';
-        document.getElementById('note-date').textContent = '';
-        document.getElementById('attachments-section').style.display = 'none';
-        updateStats('');
+    function emptyTrash() {
+      const trashedNotes = notes.filter(n => n.trashed);
+      if (!trashedNotes.length) return;
+      if (!confirm(`Excluir definitivamente todas as ${trashedNotes.length} nota(s) da Lixeira?`)) return;
+
+      const ids = trashedNotes.map(n => n.id);
+      notes = notes.filter(n => !n.trashed);
+      saveLocalNotes();
+
+      if (userNotesRef()) {
+        setSyncStatus('⏳ Esvaziando lixeira na nuvem…');
+        Promise.all(ids.map(id => userNotesRef().doc(id).delete()))
+          .then(markSyncedNow)
+          .catch(err => cloudError('esvaziar a lixeira na nuvem', err));
       }
+
+      currentNoteId = null;
+      renderNotebooks();
+      renderTagsCloud();
+      renderNotesList();
+      updateCounts();
+      clearEditorUI();
     }
 
     function renderNotesList() {
       const listEl = document.getElementById('notes-list');
+      const subActionsEl = document.getElementById('panel-sub-actions');
       const query = document.getElementById('search-input').value.trim().toLowerCase();
       listEl.innerHTML = '';
 
+      // Ações contextuais na barra da lista
+      const emptyCount = notes.filter(n => !n.trashed && isNoteEmpty(n)).length;
+      const trashCount = notes.filter(n => n.trashed).length;
+      subActionsEl.innerHTML = '';
+      if (filterMode === 'trash' && trashCount > 0) {
+        subActionsEl.innerHTML = `<button class="mini-pill-btn danger" onclick="emptyTrash()">🔥 Esvaziar Lixeira (${trashCount})</button>`;
+      } else if (filterMode !== 'trash' && emptyCount > 0) {
+        subActionsEl.innerHTML = `<button class="mini-pill-btn" onclick="cleanEmptyNotes()">🧹 Limpar ${emptyCount} nota(s) vazia(s)</button>`;
+      }
+
       const filtered = notes.filter(n => {
+        const isTrashed = Boolean(n.trashed);
+        if (filterMode === 'trash') {
+          if (!isTrashed) return false;
+        } else {
+          if (isTrashed) return false;
+        }
+
         const atts = Array.isArray(n.attachments) ? n.attachments : [];
         if (filterMode === 'starred' && !n.starred) return false;
         if (filterMode === 'media' && atts.length === 0) return false;
         if (filterMode === 'notebook' && n.notebook !== selectedNotebook) return false;
+        if (filterMode === 'tag' && !extractNoteTags(n).includes(selectedTag)) return false;
 
         if (!query) return true;
         const plain = (n.content || '').replace(/<[^>]*>/g, ' ');
@@ -1345,14 +1762,14 @@
         `${filtered.length} ${filtered.length === 1 ? 'nota' : 'notas'}`;
 
       if (!filtered.length) {
-        listEl.innerHTML = `<div class="empty-state">Nenhuma nota encontrada por aqui.</div>`;
+        listEl.innerHTML = `<div class="empty-state">${filterMode === 'trash' ? 'A lixeira está vazia.' : 'Nenhuma nota encontrada por aqui.'}</div>`;
         return;
       }
 
       filtered.forEach(note => {
         const atts = Array.isArray(note.attachments) ? note.attachments : [];
         const card = document.createElement('div');
-        card.className = 'note-card' + (note.id === currentNoteId ? ' active' : '');
+        card.className = 'note-card' + (note.id === currentNoteId ? ' active' : '') + (note.trashed ? ' trashed' : '');
         card.onclick = () => loadNote(note.id);
 
         const snippet = (note.content || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() || 'Sem texto na nota...';
@@ -1361,7 +1778,10 @@
         card.innerHTML = `
           <div class="note-card-top">
             <h4>${escapeHtml(note.title || 'Nota sem título')}</h4>
-            <button class="star-btn ${note.starred ? 'starred' : ''}" onclick="toggleStar(event, '${note.id}')" title="Favoritar">★</button>
+            ${note.trashed
+              ? '<span style="font-size:12px;" title="Na lixeira">🗑️</span>'
+              : `<button class="star-btn ${note.starred ? 'starred' : ''}" onclick="toggleStar(event, '${note.id}')" title="Favoritar">★</button>`
+            }
           </div>
           <p>${escapeHtml(snippet)}</p>
           <div class="note-card-footer">
@@ -1374,9 +1794,11 @@
     }
 
     function updateCounts() {
-      document.getElementById('count-all').textContent = notes.length;
-      document.getElementById('count-starred').textContent = notes.filter(n => n.starred).length;
-      document.getElementById('count-media').textContent = notes.filter(n => Array.isArray(n.attachments) && n.attachments.length > 0).length;
+      const activeNotes = notes.filter(n => !n.trashed);
+      document.getElementById('count-all').textContent = activeNotes.length;
+      document.getElementById('count-starred').textContent = activeNotes.filter(n => n.starred).length;
+      document.getElementById('count-media').textContent = activeNotes.filter(n => Array.isArray(n.attachments) && n.attachments.length > 0).length;
+      document.getElementById('count-trash').textContent = notes.filter(n => n.trashed).length;
     }
 
     function updateStats(htmlContent) {
@@ -1387,6 +1809,80 @@
         `${words} ${words === 1 ? 'palavra' : 'palavras'} • ${chars} ${chars === 1 ? 'caractere' : 'caracteres'}`;
     }
 
+    /* Produtividade no Editor */
+    function execCmd(cmd, value = null) {
+      document.getElementById('editor-content').focus();
+      document.execCommand(cmd, false, value);
+      saveCurrentNote();
+    }
+
+    function highlightSelection() {
+      document.getElementById('editor-content').focus();
+      document.execCommand('hiliteColor', false, '#FEF08A');
+      saveCurrentNote();
+    }
+
+    function insertTodo() {
+      document.getElementById('editor-content').focus();
+      document.execCommand('insertHTML', false, '<div class="todo-row"><input type="checkbox"><span>Nova tarefa</span></div>');
+      saveCurrentNote();
+    }
+
+    function insertHorizontalRule() {
+      document.getElementById('editor-content').focus();
+      document.execCommand('insertHTML', false, '<hr><p><br></p>');
+      saveCurrentNote();
+    }
+
+    function insertDateTime() {
+      const nowStr = new Date().toLocaleString('pt-BR', {
+        day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+      document.getElementById('editor-content').focus();
+      document.execCommand('insertText', false, `[${nowStr}] `);
+      saveCurrentNote();
+    }
+
+    function insertTextLink() {
+      const url = prompt('Digite ou cole o endereço do link (https://...):', 'https://');
+      if (!url) return;
+      const trimmed = url.trim();
+      if (!/^https:\/\//i.test(trimmed)) {
+        alert('Informe um link válido começando com https://');
+        return;
+      }
+      const sel = window.getSelection();
+      const editor = document.getElementById('editor-content');
+      editor.focus();
+      if (sel && sel.toString().trim().length > 0) {
+        document.execCommand('createLink', false, trimmed);
+      } else {
+        const label = prompt('Texto para exibir no link:', trimmed) || trimmed;
+        document.execCommand('insertHTML', false, `<a href="${escapeAttr(trimmed)}" target="_blank" rel="noopener">${escapeHtml(label)}</a> `);
+      }
+      saveCurrentNote();
+    }
+
+    function setupKeyboardShortcuts() {
+      window.addEventListener('keydown', (e) => {
+        if (!appUnlocked) return;
+        if (e.ctrlKey && e.altKey && e.key.toLowerCase() === 'n') {
+          e.preventDefault();
+          createNewNote();
+        } else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'f') {
+          e.preventDefault();
+          const searchEl = document.getElementById('search-input');
+          searchEl.focus();
+          searchEl.select();
+        } else if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          saveCurrentNote();
+          if (cloudUser) forceSyncNow();
+        }
+      });
+    }
+
+    /* Google Drive */
     function driveClientId() { return (localStorage.getItem('aponta_google_client_id') || '').trim() || DEFAULT_GOOGLE_CLIENT_ID; }
     function updateDriveStatus(text) {
       const el = document.getElementById('drive-account-status');
@@ -1428,7 +1924,7 @@
     }
     async function getGoogleToken(clientId) {
       if (googleAccessToken) return googleAccessToken;
-      if (!clientId) throw new Error('Configure primeiro o Client ID em 📁 Drive.');
+      if (!clientId) throw new Error('Configure primeiro o Client ID em 📁 Drive. O passo a passo está no FIREBASE_SETUP.md.');
       await waitGoogleIdentity();
       return new Promise((resolve, reject) => {
         const tokenClient = google.accounts.oauth2.initTokenClient({
@@ -1490,7 +1986,7 @@
     }
     async function connectDrive() {
       const clientId = driveClientId();
-      if (!clientId) { openModal('drive-modal'); throw new Error('Configure primeiro o Client ID em 📁 Drive. O passo a passo está no FIREBASE_SETUP.md.'); }
+      if (!clientId) { openModal('drive-modal'); throw new Error('Configure primeiro o Client ID em 📁 Drive.'); }
       const token = await getGoogleToken(clientId);
       await verifyDriveAccount(token);
       const folderId = await ensureApontaDriveFolder();
@@ -1498,7 +1994,6 @@
       return folderId;
     }
     async function testDriveNow() {
-      const btn = event && event.currentTarget;
       try {
         updateDriveStatus('Drive: testando…');
         await connectDrive();
@@ -1546,7 +2041,7 @@
           return;
         }
         if (!driveClientId()) {
-          const go = confirm(large.length + (large.length === 1 ? ' arquivo é maior' : ' arquivos são maiores') + ' que 100 KB e precisa' + (large.length === 1 ? '' : 'm') + ' ir para a pasta Aponta do seu Google Drive, para não estourar o limite da nota.\n\nO Drive ainda não está configurado. Quer abrir a configuração agora?');
+          const go = confirm(large.length + (large.length === 1 ? ' arquivo é maior' : ' arquivos são maiores') + ' que 100 KB e precisa' + (large.length === 1 ? '' : 'm') + ' ir para a pasta Aponta do seu Google Drive.\n\nQuer abrir a configuração agora?');
           if (go) openModal('drive-modal');
           return;
         }
@@ -1600,9 +2095,9 @@
           xhr.onload = () => {
             if (xhr.status >= 200 && xhr.status < 300) {
               try { resolve(JSON.parse(xhr.responseText)); } catch { reject(new Error('O Drive respondeu de um jeito estranho. Confira a pasta Aponta.')); }
-            } else reject(new Error('O Drive recusou o envio (erro ' + xhr.status + '). Confira espaço na conta e tente de novo.'));
+            } else reject(new Error('O Drive recusou o envio (erro ' + xhr.status + ').'));
           };
-          xhr.onerror = () => reject(new Error('Falha de internet durante o envio. Confira a conexão e tente de novo.'));
+          xhr.onerror = () => reject(new Error('Falha de internet durante o envio.'));
           xhr.send(file);
         } catch (e) { reject(e); }
       });
@@ -1616,7 +2111,6 @@
         const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
         const file = new File([JSON.stringify(payload, null, 2)], `aponta-backup-${stamp}.json`, { type: 'application/json' });
         await uploadResumableToDrive(file, folderId, null);
-        // Mantém só as 5 cópias mais recentes criadas pelo Aponta.
         const query = encodeURIComponent(`'${folderId}' in parents and name contains 'aponta-backup-' and trashed=false`);
         const listRes = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${query}&orderBy=createdTime desc&fields=files(id,name,createdTime)&pageSize=50`, {}, 'listar backups');
         const list = await listRes.json();
@@ -1839,24 +2333,6 @@
       return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
     }
 
-    function execCmd(cmd, value = null) {
-      document.getElementById('editor-content').focus();
-      document.execCommand(cmd, false, value);
-      saveCurrentNote();
-    }
-
-    function highlightSelection() {
-      document.getElementById('editor-content').focus();
-      document.execCommand('hiliteColor', false, '#FEF08A');
-      saveCurrentNote();
-    }
-
-    function insertTodo() {
-      document.getElementById('editor-content').focus();
-      document.execCommand('insertHTML', false, '<div class="todo-row"><input type="checkbox"><span>Nova tarefa</span></div>');
-      saveCurrentNote();
-    }
-
     function exportBackup() {
       if (!confirm('O backup é um arquivo comum, sem senha: quem tiver o arquivo lê suas notas. Guarde em lugar seguro. Baixar mesmo assim?')) return;
       const payload = {
@@ -1883,18 +2359,25 @@
           const data = JSON.parse(e.target.result);
           if (!confirm('Importar este backup substitui as notas atuais deste aparelho. Continuar?')) return;
           if (Array.isArray(data.notes)) {
-            notes = data.notes.filter(n => n && n.id).map(n => ({ ...n, content: sanitizeHtml(n.content || ''), attachments: Array.isArray(n.attachments) ? n.attachments : [] }));
+            notes = data.notes.filter(n => n && n.id).map(n => ({
+              ...n,
+              trashed: Boolean(n.trashed),
+              content: sanitizeHtml(n.content || ''),
+              attachments: Array.isArray(n.attachments) ? n.attachments : []
+            }));
             localStorage.setItem('aponta_notes', JSON.stringify(notes));
           }
           if (Array.isArray(data.notebooks)) {
             notebooks = Array.from(new Set([...DEFAULT_NOTEBOOKS, ...data.notebooks]));
             localStorage.setItem('aponta_notebooks', JSON.stringify(notebooks));
           }
-          currentNoteId = notes[0]?.id || null;
+          currentNoteId = notes.find(n => !n.trashed)?.id || notes[0]?.id || null;
           renderNotebooks();
+          renderTagsCloud();
           renderNotesList();
           updateCounts();
           if (currentNoteId) loadNote(currentNoteId);
+          else clearEditorUI();
           alert('Backup importado com sucesso!');
         } catch {
           alert('Arquivo JSON inválido.');
@@ -1904,7 +2387,7 @@
       event.target.value = '';
     }
 
-    /* ---------- Segurança: PIN, biometria e nuvem só com login ---------- */
+    /* ---------- Segurança: PIN, biometria e inatividade ---------- */
     function b64(bytes) { return btoa(String.fromCharCode(...new Uint8Array(bytes))); }
     function unb64(str) { return Uint8Array.from(atob(str), c => c.charCodeAt(0)); }
     function b64url(bytes) { return b64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
@@ -1990,9 +2473,6 @@
       document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
       setupLockScreen(reason);
     }
-    /* Bloqueio por inatividade (novidade do arquivo completo), sem enfraquecer a entrada:
-       o PIN continua obrigatório; aqui só muda depois de quanto tempo sem uso ele bloqueia.
-       Sem escolha salva, vale 5 minutos (o comportamento seguro que já existia). */
     function inactivityMinutes() {
       const saved = localStorage.getItem('aponta_inactivity_minutes');
       const minutes = saved === null ? 5 : parseInt(saved, 10);
@@ -2060,7 +2540,6 @@
         await finishUnlock();
         return;
       }
-      // unlock
       if (await checkPin(pin, getVerifier())) { await finishUnlock(); return; }
       const a = attempts(); a.fails += 1;
       if (a.fails >= 3) a.until = Date.now() + Math.min(900, 30 * Math.pow(2, a.fails - 3)) * 1000;
@@ -2098,7 +2577,6 @@
         alert('Proteção ativa. PIN atual mantido. ' + timeMsg);
       }
     }
-    // Nome antigo mantido por compatibilidade; nunca remove o PIN.
     async function savePinSetting() { return saveSecuritySettings(); }
 
     async function registerBiometrics() {
@@ -2141,7 +2619,7 @@
       }
     }
 
-    /* ---------- Nuvem: só com login, só a conta dele, dados por usuário ---------- */
+    /* ---------- Nuvem: Firebase Auth + Firestore ---------- */
     function cloudError(acao, err) {
       const code = (err && err.code) || '';
       let msg = 'Não foi possível ' + acao + '. Suas notas continuam salvas neste aparelho.';
@@ -2149,7 +2627,7 @@
       else if (code.includes('unavailable') || code.includes('network')) msg = 'Sem internet para ' + acao + '. Suas notas continuam neste aparelho e sincronizam depois.';
       else if (code.includes('invalid-argument')) msg = 'A nuvem recusou os dados ao ' + acao + '. A nota pode ter passado do limite de tamanho: anexo grande precisa ir para o Drive. Suas notas continuam neste aparelho.';
       else if (code.includes('unauthenticated')) msg = 'Sua sessão do Google venceu. Conecte o Google de novo para ' + acao + '.';
-      setSyncStatus('⚠️ Não sincronizou — toque em Sincronizar agora');
+      setSyncStatus('⚠️ Não sincronizou — toque em Sincronizar');
       alert(msg + (code ? ' (código: ' + code + ')' : ''));
     }
     function userNotesRef() {
@@ -2251,9 +2729,9 @@
         metaUnsub = db.collection('users').doc(cloudUser.uid).collection('meta').doc('app').onSnapshot(snap => {
           const remote = snap.exists ? (snap.data() || {}).notebooks : null;
           if (Array.isArray(remote)) {
-            const merged = Array.from(new Set([...notebooks, ...remote.filter(x => typeof x === 'string' && x.trim())]));
-            if (merged.length !== notebooks.length) {
-              notebooks = merged;
+            const validRemote = remote.filter(x => typeof x === 'string' && x.trim());
+            if (validRemote.length > 0) {
+              notebooks = Array.from(new Set(['Pessoal', ...validRemote]));
               localStorage.setItem('aponta_notebooks', JSON.stringify(notebooks));
               if (appUnlocked) renderNotebooks();
             }
@@ -2264,6 +2742,7 @@
             const remote = change.doc.data();
             if (!remote || !remote.id) return;
             remote.content = sanitizeHtml(remote.content || '');
+            remote.trashed = Boolean(remote.trashed);
             if (!Array.isArray(remote.attachments)) remote.attachments = [];
             if (change.type === 'removed') {
               notes = notes.filter(n => n.id !== remote.id);
@@ -2277,7 +2756,7 @@
             }
           });
           saveLocalNotes();
-          if (appUnlocked) { renderNotebooks(); renderNotesList(); updateCounts(); }
+          if (appUnlocked) { renderNotebooks(); renderTagsCloud(); renderNotesList(); updateCounts(); }
           if (snapshot.metadata.hasPendingWrites) setSyncStatus('⏳ Pendente — enviando para a nuvem…');
           else if (snapshot.metadata.fromCache && !navigator.onLine) setSyncStatus('⚠️ Sem internet — pendente');
           else markSyncedNow();
@@ -2369,7 +2848,7 @@
         document.getElementById('pin-unlock-btn').textContent = 'Criar PIN';
         document.getElementById('forgot-pin-btn').style.display = 'none';
         lockMessage('');
-      } catch (err) {
+      } catch {
         lockMessage('Não foi possível provar sua identidade agora. Confira a internet e tente de novo.');
       }
     }
@@ -2389,7 +2868,7 @@
       if (!ref || !note) { if (!cloudUser) setSyncStatus('● Google não conectado'); return; }
       if (noteCloudSize(note) > 950000) {
         setSyncStatus('⚠️ Nota grande demais para a nuvem');
-        alert('⚠️ Esta nota passou do tamanho que a nuvem aceita. Anexo maior que 100 KB precisa ir para o Drive. A nota continua neste aparelho.');
+        alert('⚠️ Esta nota passou do tamanho que a nuvem aceita. Anexo maior que 100 KB precisa ir para o Drive.');
         return;
       }
       syncPendingWrites++;
@@ -2420,7 +2899,7 @@
       try { return JSON.parse(val); } catch {}
       const config = {};
       ['apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId','measurementId'].forEach(key => {
-        const m = val.match(new RegExp(key + '\\s*:\\s*["\\\']([^"\\\']+)["\\\']'));
+        const m = val.match(new RegExp(key + '\s*:\s*["\']([^"\']+)["\']'));
         if (m) config[key] = m[1];
       });
       return config;
@@ -2431,9 +2910,7 @@
         const hadApps = window.firebase && firebase.apps.length;
         localStorage.removeItem('aponta_firebase');
         document.getElementById('firebase-config-input').value = JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2);
-        alert(hadApps
-          ? 'Voltou para a configuração embutida do projeto aponta-c3e73. Recarregue a página para usar essa configuração.'
-          : 'Voltou para a configuração embutida do projeto aponta-c3e73. Agora toque em “Conectar Google para sincronizar”.');
+        alert('Voltou para a configuração embutida do projeto aponta-c3e73.');
         if (!hadApps) initCloud();
         return;
       }
@@ -2445,7 +2922,7 @@
       const hadApps = window.firebase && firebase.apps.length;
       localStorage.setItem('aponta_firebase', JSON.stringify(config));
       document.getElementById('firebase-config-input').value = JSON.stringify(config, null, 2);
-      if (hadApps) alert('Configuração salva. Recarregue a página para usar o projeto novo, depois conecte o Google.');
+      if (hadApps) alert('Configuração salva. Recarregue a página para usar o projeto novo.');
       else { initCloud(); alert('Configuração salva. Agora toque em “Conectar Google para sincronizar”.'); }
     }
     async function verifyDriveAccount(token) {
@@ -2478,18 +2955,16 @@
       return doc.body.innerHTML;
     }
 
-
     function openModal(id) {
       if (id === 'cloud-modal') {
         document.getElementById('firebase-config-input').value = JSON.stringify(firebaseConfig(), null, 2);
+        updateCloudStatus();
       }
       if (id === 'drive-modal') {
         document.getElementById('google-client-id-input').value = driveClientId();
         updateDriveStatus();
       }
-      if (id === 'cloud-modal') updateCloudStatus();
       if (id === 'security-modal') {
-        // Nunca preencher o PIN aqui: ele não existe em texto puro para mostrar.
         document.getElementById('new-pin-input').value = '';
         document.getElementById('new-pin-confirm').value = '';
         document.getElementById('inactivity-timeout-select').value = String(inactivityMinutes());
@@ -2500,13 +2975,41 @@
 
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        "'": '&#39;', '"': '&quot;', '\\': '\\\\', '&': '&amp;', '<': '&lt;', '>': '&gt;'
       }[m]));
+    }
+    function escapeAttr(str) {
+      return String(str).replace(/['"\&<>]/g, m => ({
+        "'": '&#39;', '"': '&quot;', '\\': '\\\\', '&': '&amp;', '<': '&lt;', '>': '&gt;'
+      }[m]));
+    }
+
+    /* Atualização PWA (Service Worker) */
+    function applyPwaUpdate() {
+      if (waitingServiceWorker) {
+        waitingServiceWorker.postMessage({ type: 'SKIP_WAITING' });
+      }
+      window.location.reload();
     }
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js').then(reg => {
+          if (reg.waiting) {
+            waitingServiceWorker = reg.waiting;
+            document.getElementById('pwa-update-banner').style.display = 'flex';
+          }
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                waitingServiceWorker = newWorker;
+                document.getElementById('pwa-update-banner').style.display = 'flex';
+              }
+            });
+          });
+        }).catch(() => {});
       });
     }
   </script>
