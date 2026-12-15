@@ -56,6 +56,32 @@
     .note-card mark { background: color-mix(in srgb, var(--primary) 32%, var(--bg-surface)); color: var(--text-main); border-radius: 3px; padding: 0 1px; }
     .toolkit-list { display:flex; flex-direction:column; gap:6px; max-height:50vh; overflow:auto; }
     .toolkit-list button { text-align:left; }
+    /* Lembretes (cores sempre do tema ativo) */
+    .reminder-badge { display:inline-flex; align-items:center; gap:3px; margin-left:6px; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:700; color:var(--primary-text); background:color-mix(in srgb, var(--primary) 14%, var(--bg-surface)); border:1px solid var(--accent-border); }
+    .reminder-badge.overdue { color:var(--warning-text); background:var(--warning-soft-bg); border-color:var(--warning-soft-border); }
+    .reminder-badge.done { color:var(--text-muted); background:var(--bg-list); border-color:var(--border); }
+    #reminder-alerts { position:fixed; right:16px; bottom:16px; z-index:3500; display:flex; flex-direction:column; gap:10px; max-width:min(360px, calc(100vw - 32px)); }
+    .reminder-alert { background:var(--bg-surface); color:var(--text-main); border:1px solid var(--accent-border); border-left:5px solid var(--primary); border-radius:14px; box-shadow:var(--shadow-md); padding:13px 14px; font-size:13px; }
+    .reminder-alert strong { display:block; font-size:14px; margin-bottom:3px; }
+    .reminder-alert .reminder-alert-when { color:var(--text-secondary); margin-bottom:9px; }
+    .reminder-alert-actions { display:flex; flex-wrap:wrap; gap:6px; }
+    .reminder-alert-actions .btn, .reminder-alert-actions .btn-light { padding:6px 9px; font-size:12px; }
+    #lock-reminder-mask { display:none; margin:0 0 12px; padding:9px 11px; border-radius:10px; background:var(--bg-sidebar-active); color:var(--sidebar-text); font-size:13px; font-weight:600; }
+    .reminder-presets { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 2px; }
+    .reminder-grid { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
+    .reminder-check { display:flex; align-items:flex-start; gap:8px; margin-top:12px; font-size:13px; color:var(--text-main); cursor:pointer; }
+    .reminder-check input { width:auto !important; margin-top:2px; accent-color:var(--primary); }
+    .reminder-error { display:none; margin-top:10px; padding:9px 11px; border-radius:10px; font-size:13px; color:var(--warning-text); background:var(--warning-soft-bg); border:1px solid var(--warning-soft-border); }
+    .reminder-detected { display:none; margin-top:10px; padding:9px 11px; border-radius:10px; font-size:13px; color:var(--text-main); background:color-mix(in srgb, var(--primary) 10%, var(--bg-surface)); border:1px solid var(--accent-border); }
+    .reminder-list { display:flex; flex-direction:column; gap:7px; max-height:34vh; overflow:auto; margin-top:8px; }
+    .reminder-row { display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--border); border-radius:10px; background:var(--bg-editor); font-size:12.5px; }
+    .reminder-row .reminder-row-main { flex:1; min-width:0; }
+    .reminder-row .reminder-row-title { font-weight:700; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .reminder-row .reminder-row-when { color:var(--text-secondary); }
+    .reminder-row .btn-light { padding:5px 8px; font-size:11.5px; }
+    .reminder-history { font-size:12px; color:var(--text-secondary); line-height:1.55; max-height:22vh; overflow:auto; margin-top:6px; }
+    @media (max-width: 640px) { .reminder-grid { grid-template-columns:1fr; } #reminder-alerts { left:16px; right:16px; max-width:none; } }
+
     :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
     * {
@@ -3284,6 +3310,7 @@ body.theme-100 {
       <div class="lock-badge">🔒</div>
       <h3>Aponta Protegido</h3>
       <p id="lock-reason-text" style="color:var(--sidebar-text-soft); margin-top:4px;">Digite seu PIN para acessar suas notas</p>
+      <div id="lock-reminder-mask" role="status">⏰ Você tem um lembrete. Desbloqueie para ver.</div>
       <input type="password" inputmode="numeric" autocomplete="off" id="pin-input" maxlength="12" placeholder="••••" onkeydown="if(event.key==='Enter') unlockWithPin()">
       <p id="lock-message" role="alert" style="color:#FCA5A5; min-height:20px; margin:0 0 10px; font-size:13px;"></p>
       <div style="display:flex; gap:8px;">
@@ -3350,6 +3377,10 @@ body.theme-100 {
       <div class="nav-item" id="filter-media" onclick="setFilter('media', 'Com Mídias / PDFs')">
         <span class="nav-left">🎬 Mídias e PDFs</span>
         <span class="count-pill" id="count-media">0</span>
+      </div>
+      <div class="nav-item" id="filter-reminders" onclick="setFilter('reminders', 'Lembretes')">
+        <span class="nav-left">⏰ Lembretes</span>
+        <span class="count-pill" id="count-reminders">0</span>
       </div>
       <div class="nav-item" id="filter-trash" onclick="setFilter('trash', 'Lixeira')">
         <span class="nav-left">🗑️ Lixeira</span>
@@ -3460,6 +3491,7 @@ body.theme-100 {
         <button class="tool-btn" onclick="reorderChecklist()" title="Mover tarefas concluídas para o fim">☑ Organizar tarefas</button>
         <button class="tool-btn" onclick="splitCurrentNote()" title="Dividir esta nota em notas novas pelos títulos H1/H2">✂️ Dividir</button>
         <button class="tool-btn" onclick="openNoteHistory()" title="Versões anteriores desta nota neste aparelho">🕘 Histórico</button>
+        <button class="tool-btn" id="reminder-btn" onclick="openReminderModal()" title="Lembrete desta nota">⏰ Lembrete</button>
         <button class="tool-btn" onclick="copyPlainTextNote()" title="Copiar texto limpo da nota">📄 Copiar Texto</button>
         <button class="tool-btn" onclick="duplicateCurrentNote()" title="Duplicar esta nota">📋 Duplicar</button>
         <button class="tool-btn" onclick="exportCurrentNoteMarkdown()" title="Baixar nota como Markdown (.md)">⬇️ .MD</button>
@@ -3666,6 +3698,84 @@ body.theme-100 {
     </div>
   </div>
 
+
+  <!-- Avisos de lembrete dentro do aplicativo -->
+  <div id="reminder-alerts" aria-live="polite"></div>
+
+  <!-- Modal Lembrete da Nota -->
+  <div class="modal" id="reminder-modal">
+    <div class="modal-box" style="max-width:560px;">
+      <h3>⏰ Lembrete desta nota</h3>
+      <p id="reminder-note-title" style="font-weight:700; color:var(--text-main);"></p>
+      <p>O lembrete fica guardado na própria nota e sincroniza com o Google igual ao resto. O aviso aparece aqui dentro e, se você permitir, como notificação do navegador. Com o Aponta bloqueado, o aviso não mostra o título nem o texto da nota. Aviso honesto: com o aplicativo totalmente fechado, o navegador pode não avisar na hora; ao abrir, o lembrete vencido aparece.</p>
+      <label>Data e hora:</label>
+      <input type="datetime-local" id="reminder-datetime">
+      <div class="reminder-presets">
+        <button class="btn btn-light" onclick="reminderPreset('hour')">Daqui a 1 hora</button>
+        <button class="btn btn-light" onclick="reminderPreset('tonight')">Hoje à noite (20h)</button>
+        <button class="btn btn-light" onclick="reminderPreset('tomorrow')">Amanhã (9h)</button>
+        <button class="btn btn-light" onclick="reminderPreset('week')">Semana que vem</button>
+      </div>
+      <div class="reminder-detected" id="reminder-detected"></div>
+      <div class="reminder-grid">
+        <div>
+          <label>Repetir:</label>
+          <select id="reminder-recurrence">
+            <option value="none">Não repetir</option>
+            <option value="daily">Todos os dias</option>
+            <option value="weekly">Toda semana</option>
+            <option value="monthly">Todo mês</option>
+          </select>
+        </div>
+        <div>
+          <label>Pré-aviso:</label>
+          <select id="reminder-prealert">
+            <option value="0">Sem pré-aviso</option>
+            <option value="10">10 minutos antes</option>
+            <option value="30">30 minutos antes</option>
+            <option value="60">1 hora antes</option>
+            <option value="1440">1 dia antes</option>
+          </select>
+        </div>
+        <div>
+          <label>Ao concluir, criar o próximo:</label>
+          <select id="reminder-chain">
+            <option value="0">Não criar</option>
+            <option value="1">No dia seguinte</option>
+            <option value="7">Em 7 dias</option>
+            <option value="30">Em 30 dias</option>
+          </select>
+        </div>
+        <div>
+          <label>Notificação do navegador:</label>
+          <button class="btn btn-light" id="reminder-notification-btn" style="width:100%;" onclick="requestReminderNotification()">Permitir notificação</button>
+        </div>
+      </div>
+      <label class="reminder-check"><input type="checkbox" id="reminder-checklist-only"> <span>Só avisar se houver tarefa pendente nesta nota (se a lista estiver toda concluída, o lembrete é dispensado)</span></label>
+      <label class="reminder-check"><input type="checkbox" id="reminder-quiet-enabled"> <span>Não Perturbe: segurar o aviso no horário quieto</span></label>
+      <div class="reminder-grid">
+        <div>
+          <label>Horário quieto começa:</label>
+          <input type="time" id="reminder-quiet-start" value="22:00">
+        </div>
+        <div>
+          <label>Horário quieto termina:</label>
+          <input type="time" id="reminder-quiet-end" value="07:30">
+        </div>
+      </div>
+      <div class="reminder-error" id="reminder-error" role="alert"></div>
+      <div class="modal-actions">
+        <button class="btn btn-light" onclick="closeModal('reminder-modal')">Fechar</button>
+        <button class="btn btn-danger-soft" id="reminder-remove-btn" onclick="removeReminder()">Remover lembrete</button>
+        <button class="btn" onclick="saveReminder()">Salvar lembrete</button>
+      </div>
+      <label style="margin-top:16px;">Todos os lembretes:</label>
+      <div class="reminder-list" id="reminder-list"></div>
+      <label style="margin-top:14px;">Histórico e pontualidade desta nota:</label>
+      <div class="reminder-history" id="reminder-history">Nenhum lembrete ainda nesta nota.</div>
+    </div>
+  </div>
+
   <!-- Modal Galeria de 100 Temas Harmoniosos -->
   <div class="modal" id="themes-modal">
     <div class="modal-box themes-modal-box">
@@ -3776,6 +3886,7 @@ body.theme-100 {
       renderTagsCloud();
       renderNotesList();
       updateCounts();
+      setupReminders();
       if (currentNoteId) loadNote(currentNoteId);
       else clearEditorUI();
     }
@@ -3789,6 +3900,7 @@ body.theme-100 {
       document.getElementById('trash-banner').style.display = 'none';
       document.getElementById('restore-note-btn').style.display = 'none';
       document.getElementById('delete-note-btn').textContent = '🗑️ Lixeira';
+      updateReminderButton();
       updateStats('');
     }
 
@@ -3973,6 +4085,7 @@ body.theme-100 {
       document.getElementById('filter-all').classList.toggle('active', mode === 'all');
       document.getElementById('filter-starred').classList.toggle('active', mode === 'starred');
       document.getElementById('filter-media').classList.toggle('active', mode === 'media');
+      document.getElementById('filter-reminders').classList.toggle('active', mode === 'reminders');
       document.getElementById('filter-trash').classList.toggle('active', mode === 'trash');
 
       renderNotebooks();
@@ -4074,6 +4187,7 @@ body.theme-100 {
 
       renderAttachments(note);
       updateStats(note.content || '');
+      updateReminderButton();
       renderNotesList();
     }
 
@@ -4216,6 +4330,7 @@ body.theme-100 {
         const atts = Array.isArray(n.attachments) ? n.attachments : [];
         if (filterMode === 'starred' && !n.starred) return false;
         if (filterMode === 'media' && atts.length === 0) return false;
+        if (filterMode === 'reminders' && !activeReminder(n)) return false;
         if (filterMode === 'notebook' && n.notebook !== selectedNotebook) return false;
         if (filterMode === 'tag' && !extractNoteTags(n).includes(selectedTag)) return false;
 
@@ -4316,7 +4431,7 @@ body.theme-100 {
           </div>
           <p>${highlightSearch(snippet, parsedQuery)}</p>
           <div class="note-card-footer">
-            <div><span class="nb-tag">${escapeHtml(note.notebook || 'Pessoal')}${attBadge}</span>${todoBadge}</div>
+            <div><span class="nb-tag">${escapeHtml(note.notebook || 'Pessoal')}${attBadge}</span>${todoBadge}${reminderBadgeHtml(note)}</div>
             <span>${new Date(note.updatedAt).toLocaleDateString('pt-BR')}</span>
           </div>
         `;
@@ -4545,6 +4660,8 @@ body.theme-100 {
       document.getElementById('count-starred').textContent = activeNotes.filter(n => n.starred).length;
       document.getElementById('count-media').textContent = activeNotes.filter(n => Array.isArray(n.attachments) && n.attachments.length > 0).length;
       document.getElementById('count-trash').textContent = notes.filter(n => n.trashed).length;
+      const reminderCountEl = document.getElementById('count-reminders');
+      if (reminderCountEl) reminderCountEl.textContent = activeNotes.filter(n => activeReminder(n)).length;
     }
 
     function updateStats(htmlContent) {
@@ -5652,6 +5769,7 @@ body.theme-100 {
       document.getElementById('bio-unlock-btn').style.display =
         (hasPin && localStorage.getItem('aponta_bio_cred')) ? '' : 'none';
       document.getElementById('lock-screen').style.display = 'flex';
+      updateLockReminderMask();
       refreshLockWait();
       setTimeout(() => document.getElementById('pin-input').focus(), 50);
     }
@@ -5680,7 +5798,9 @@ body.theme-100 {
       lockMessage('');
       document.getElementById('lock-screen').style.display = 'none';
       appUnlocked = true;
+      updateLockReminderMask();
       startApp();
+      checkReminders();
       updateSecurityStatusUI();
       resetInactivityTimer();
     }
@@ -5693,7 +5813,10 @@ body.theme-100 {
       if (inactivityTimerId) { clearTimeout(inactivityTimerId); inactivityTimerId = null; }
       closeMediaViewer();
       document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+      const reminderAlerts = document.getElementById('reminder-alerts');
+      if (reminderAlerts) reminderAlerts.innerHTML = '';
       setupLockScreen(reason);
+      updateLockReminderMask();
     }
     function inactivityMinutes() {
       const saved = localStorage.getItem('aponta_inactivity_minutes');
@@ -5841,6 +5964,572 @@ body.theme-100 {
       }
     }
 
+    /* ---------- Lembretes por nota ----------
+       Guardados na própria nota (note.reminder), então sincronizam pela
+       nuvem dele igual ao resto, só em users/{uid}. Sem conteúdo da nota
+       na tela de bloqueio nem na notificação com o app bloqueado. */
+    const REMINDER_TAB_ID = 'aba-' + Math.random().toString(36).slice(2) + '-' + Date.now();
+    let reminderWatcherId = null;
+    let reminderChannel = null;
+    let reminderDetectedDate = null;
+
+    function reminderSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('aponta_reminder_settings')) || {};
+        return {
+          quietEnabled: Boolean(saved.quietEnabled),
+          quietStart: /^\d{2}:\d{2}$/.test(saved.quietStart || '') ? saved.quietStart : '22:00',
+          quietEnd: /^\d{2}:\d{2}$/.test(saved.quietEnd || '') ? saved.quietEnd : '07:30',
+          updatedAt: saved.updatedAt || ''
+        };
+      } catch { return { quietEnabled: false, quietStart: '22:00', quietEnd: '07:30', updatedAt: '' }; }
+    }
+    function saveReminderSettings(settings) {
+      settings.updatedAt = new Date().toISOString();
+      localStorage.setItem('aponta_reminder_settings', JSON.stringify(settings));
+      if (db && cloudUser) {
+        db.collection('users').doc(cloudUser.uid).collection('meta').doc('app')
+          .set({ reminderSettings: settings }, { merge: true })
+          .catch(err => cloudError('guardar o Não Perturbe na nuvem', err));
+      }
+    }
+    function activeReminder(note) {
+      const r = note && note.reminder;
+      if (!r || r.status !== 'active' || !r.at) return null;
+      const when = new Date(r.at);
+      return Number.isFinite(when.getTime()) ? r : null;
+    }
+    function reminderDueAt(reminder) {
+      if (reminder.snoozeUntil && new Date(reminder.snoozeUntil) > new Date(reminder.at)) {
+        return new Date(reminder.snoozeUntil);
+      }
+      return new Date(reminder.at);
+    }
+    function formatReminderWhen(date) {
+      return date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+    function reminderRecurrenceLabel(reminder) {
+      return { daily: 'todos os dias', weekly: 'toda semana', monthly: 'todo mês' }[reminder.recurrence] || '';
+    }
+    function reminderBadgeHtml(note) {
+      const r = note.reminder;
+      if (!r || !r.at) return '';
+      if (r.status === 'done') return '<span class="reminder-badge done">⏰ concluído</span>';
+      if (r.status !== 'active') return '';
+      const due = reminderDueAt(r);
+      const overdue = due <= new Date();
+      const label = overdue ? '⏰ vencido' : '⏰ ' + due.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      return `<span class="reminder-badge${overdue ? ' overdue' : ''}" title="Lembrete: ${escapeAttr(formatReminderWhen(due))}">${label}</span>`;
+    }
+    function updateReminderButton() {
+      const btn = document.getElementById('reminder-btn');
+      if (!btn) return;
+      const note = notes.find(n => n.id === currentNoteId);
+      const r = note ? activeReminder(note) : null;
+      btn.textContent = r ? '⏰ ' + reminderDueAt(r).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '⏰ Lembrete';
+      btn.title = r ? 'Lembrete ativo para ' + formatReminderWhen(reminderDueAt(r)) + '. Toque para mudar.' : 'Criar lembrete desta nota';
+    }
+    function pushReminderHistory(reminder, type, detail) {
+      if (!Array.isArray(reminder.history)) reminder.history = [];
+      reminder.history.unshift({ type, detail: detail || '', at: new Date().toISOString(), scheduledFor: reminder.at || '' });
+      reminder.history = reminder.history.slice(0, 20);
+    }
+    function touchReminder(note) {
+      note.reminder.updatedAt = new Date().toISOString();
+      note.reminderUpdatedAt = note.reminder.updatedAt;
+      note.updatedAt = new Date().toISOString();
+      persistNote(note);
+      renderNotesList();
+      updateCounts();
+      updateReminderButton();
+    }
+    function nextRecurrence(from, recurrence) {
+      const next = new Date(from);
+      if (recurrence === 'daily') next.setDate(next.getDate() + 1);
+      else if (recurrence === 'weekly') next.setDate(next.getDate() + 7);
+      else if (recurrence === 'monthly') {
+        const day = next.getDate();
+        next.setDate(1);
+        next.setMonth(next.getMonth() + 1);
+        const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate();
+        next.setDate(Math.min(day, lastDay));
+      } else return null;
+      return next;
+    }
+    function advanceReminder(note, reason) {
+      const r = note.reminder;
+      const scheduled = new Date(r.at);
+      if (r.recurrence && r.recurrence !== 'none') {
+        let next = nextRecurrence(scheduled, r.recurrence);
+        // Se ficou muito para trás (app fechado por dias), pula para a próxima futura.
+        while (next && next <= new Date()) next = nextRecurrence(next, r.recurrence);
+        r.at = next.toISOString();
+        r.snoozeUntil = '';
+        r.preNotifiedFor = '';
+        r.notifiedFor = '';
+        r.escalationLevel = 0;
+        pushReminderHistory(r, reason, 'Próximo: ' + formatReminderWhen(next) + '.');
+        return true;
+      }
+      if (Number(r.chainAfterDoneDays) > 0 && reason === 'concluído') {
+        const next = new Date();
+        next.setDate(next.getDate() + Number(r.chainAfterDoneDays));
+        next.setHours(scheduled.getHours(), scheduled.getMinutes(), 0, 0);
+        if (next <= new Date()) next.setDate(next.getDate() + 1);
+        r.at = next.toISOString();
+        r.snoozeUntil = '';
+        r.preNotifiedFor = '';
+        r.notifiedFor = '';
+        r.escalationLevel = 0;
+        pushReminderHistory(r, reason, 'Encadeado: próximo em ' + formatReminderWhen(next) + '.');
+        return true;
+      }
+      r.status = 'done';
+      r.snoozeUntil = '';
+      pushReminderHistory(r, reason, '');
+      return false;
+    }
+    function inQuietHours(now) {
+      const s = reminderSettings();
+      if (!s.quietEnabled) return false;
+      const mins = now.getHours() * 60 + now.getMinutes();
+      const [sh, sm] = s.quietStart.split(':').map(Number);
+      const [eh, em] = s.quietEnd.split(':').map(Number);
+      const start = sh * 60 + sm;
+      const end = eh * 60 + em;
+      if (start === end) return false;
+      return start < end ? (mins >= start && mins < end) : (mins >= start || mins < end);
+    }
+    function claimReminderAlert(key) {
+      // Deduplicação entre abas: a primeira aba que grava a chave avisa;
+      // as outras veem a gravação recente e ficam quietas.
+      const storageKey = 'aponta_reminder_claim_' + key;
+      try {
+        const previous = JSON.parse(localStorage.getItem(storageKey) || 'null');
+        if (previous && Date.now() - previous.at < 10 * 60 * 1000) return false;
+        localStorage.setItem(storageKey, JSON.stringify({ tab: REMINDER_TAB_ID, at: Date.now() }));
+        const confirm = JSON.parse(localStorage.getItem(storageKey) || 'null');
+        if (!confirm || confirm.tab !== REMINDER_TAB_ID) return false;
+      } catch { /* sem armazenamento, avisa mesmo assim */ }
+      if (reminderChannel) {
+        try { reminderChannel.postMessage({ type: 'reminder-fired', key, tab: REMINDER_TAB_ID }); } catch {}
+      }
+      return true;
+    }
+    function browserNotifyReminder(note, kind) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      try {
+        if (appUnlocked) {
+          new Notification(kind === 'pre' ? '⏰ Lembrete chegando' : '⏰ Lembrete do Aponta', {
+            body: (note.title || 'Nota sem título') + ' — ' + formatReminderWhen(reminderDueAt(note.reminder)),
+            tag: 'aponta-reminder-' + note.id
+          });
+        } else {
+          // Bloqueado: nada de título nem texto da nota.
+          new Notification('⏰ Você tem um lembrete', {
+            body: 'Desbloqueie o Aponta para ver.',
+            tag: 'aponta-reminder-masked'
+          });
+        }
+      } catch { /* o aviso dentro do app continua valendo */ }
+    }
+    function showReminderAlert(note, kind, escalation) {
+      const box = document.getElementById('reminder-alerts');
+      if (!box) return;
+      const old = box.querySelector(`[data-reminder-note="${note.id}"]`);
+      if (old) old.remove();
+      const due = reminderDueAt(note.reminder);
+      const overdueMins = Math.floor((Date.now() - due.getTime()) / 60000);
+      const heading = kind === 'pre' ? '⏰ Lembrete chegando'
+        : escalation > 0 ? '⏰ Lembrete ainda pendente'
+        : '⏰ Lembrete';
+      const whenText = kind === 'pre'
+        ? 'Pré-aviso: vence em ' + formatReminderWhen(new Date(note.reminder.at)) + '.'
+        : overdueMins >= 1 ? 'Venceu em ' + formatReminderWhen(due) + ' (' + overdueMins + ' min atrás).'
+        : 'Agora: ' + formatReminderWhen(due) + '.';
+      const el = document.createElement('div');
+      el.className = 'reminder-alert';
+      el.dataset.reminderNote = note.id;
+      el.innerHTML = `
+        <strong>${heading}: ${escapeHtml(note.title || 'Nota sem título')}</strong>
+        <div class="reminder-alert-when">${escapeHtml(whenText)}</div>
+        <div class="reminder-alert-actions">
+          <button class="btn" data-act="open">Abrir nota</button>
+          <button class="btn" data-act="done">✓ Concluir</button>
+          <button class="btn-light" data-act="snooze10">Soneca 10 min</button>
+          <button class="btn-light" data-act="snooze60">Soneca 1 hora</button>
+          <button class="btn-light" data-act="snoozeTomorrow">Amanhã 9h</button>
+          <button class="btn-light" data-act="dismiss">Agora não</button>
+        </div>`;
+      el.querySelector('[data-act="open"]').onclick = () => {
+        el.remove();
+        loadNote(note.id);
+        document.body.classList.add('mobile-editing');
+      };
+      el.querySelector('[data-act="done"]').onclick = () => { el.remove(); completeReminder(note.id); };
+      el.querySelector('[data-act="snooze10"]').onclick = () => { el.remove(); snoozeReminder(note.id, 10); };
+      el.querySelector('[data-act="snooze60"]').onclick = () => { el.remove(); snoozeReminder(note.id, 60); };
+      el.querySelector('[data-act="snoozeTomorrow"]').onclick = () => { el.remove(); snoozeReminderTomorrow(note.id); };
+      el.querySelector('[data-act="dismiss"]').onclick = () => el.remove();
+      box.appendChild(el);
+    }
+    function updateLockReminderMask() {
+      const mask = document.getElementById('lock-reminder-mask');
+      if (!mask) return;
+      const now = new Date();
+      const hasDue = notes.some(n => !n.trashed && activeReminder(n) && reminderDueAt(n.reminder) <= now);
+      mask.style.display = (!appUnlocked && hasDue) ? 'block' : 'none';
+    }
+    function checkReminders() {
+      const now = new Date();
+      updateLockReminderMask();
+      if (inQuietHours(now)) return; // Não Perturbe segura o aviso; ele sai ao terminar o horário quieto.
+      let changed = false;
+      notes.filter(n => !n.trashed && activeReminder(n)).forEach(note => {
+        const r = note.reminder;
+        const due = reminderDueAt(r);
+        const scheduled = new Date(r.at);
+        const preMinutes = Number(r.preAlertMinutes) || 0;
+
+        // Pré-aviso (só antes do vencimento, uma vez por ocorrência).
+        if (preMinutes > 0 && !r.snoozeUntil && now < scheduled &&
+            now >= new Date(scheduled.getTime() - preMinutes * 60000) &&
+            r.preNotifiedFor !== r.at) {
+          if (claimReminderAlert(note.id + '|' + r.at + '|pre')) {
+            r.preNotifiedFor = r.at;
+            pushReminderHistory(r, 'pré-aviso', 'Avisado ' + preMinutes + ' min antes.');
+            touchReminder(note);
+            changed = true;
+            if (appUnlocked) showReminderAlert(note, 'pre', 0);
+            browserNotifyReminder(note, 'pre');
+          }
+          return;
+        }
+        if (now < due) return;
+
+        // Condicional a checklist: lista toda concluída dispensa o aviso.
+        if (r.checklistOnly) {
+          const stats = getTodoStats(note.content || '');
+          if (stats.total === 0 || stats.done >= stats.total) {
+            pushReminderHistory(r, 'dispensado', 'Sem tarefa pendente na nota.');
+            advanceReminder(note, 'dispensado');
+            touchReminder(note);
+            changed = true;
+            return;
+          }
+        }
+
+        // Escalonamento de atrasos: avisa no vencimento, +15 min, +1 h, +4 h, depois 1x por dia.
+        const overdueMins = Math.floor((now - due) / 60000);
+        const level = overdueMins >= 1440 ? 4 + Math.floor(overdueMins / 1440)
+          : overdueMins >= 240 ? 3
+          : overdueMins >= 60 ? 2
+          : overdueMins >= 15 ? 1 : 0;
+        const occurrenceKey = note.id + '|' + due.toISOString();
+        if (r.notifiedFor === occurrenceKey && Number(r.escalationLevel || 0) >= level) return;
+        if (!claimReminderAlert(occurrenceKey + '|nivel' + level)) {
+          r.notifiedFor = occurrenceKey;
+          r.escalationLevel = level;
+          return;
+        }
+        r.notifiedFor = occurrenceKey;
+        r.escalationLevel = level;
+        pushReminderHistory(r, level > 0 ? 'atrasado' : 'avisado',
+          level > 0 ? 'Escalonamento: ' + overdueMins + ' min de atraso.' : 'Avisado no horário.');
+        touchReminder(note);
+        changed = true;
+        if (appUnlocked) showReminderAlert(note, 'due', level);
+        else updateLockReminderMask();
+        browserNotifyReminder(note, 'due');
+      });
+      if (changed && appUnlocked) { renderNotesList(); updateCounts(); }
+    }
+    function setupReminders() {
+      if (!reminderChannel && 'BroadcastChannel' in window) {
+        try {
+          reminderChannel = new BroadcastChannel('aponta-reminders');
+          reminderChannel.onmessage = () => { /* outra aba já avisou; a chave gravada impede repetir aqui */ };
+        } catch { reminderChannel = null; }
+      }
+      if (!reminderWatcherId) {
+        reminderWatcherId = setInterval(checkReminders, 15000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) checkReminders(); });
+      }
+      checkReminders();
+    }
+    function snoozeReminder(noteId, minutes) {
+      const note = notes.find(n => n.id === noteId);
+      if (!note || !activeReminder(note)) return;
+      const until = new Date(Date.now() + minutes * 60000);
+      note.reminder.snoozeUntil = until.toISOString();
+      note.reminder.notifiedFor = '';
+      note.reminder.escalationLevel = 0;
+      pushReminderHistory(note.reminder, 'soneca', 'Adiando para ' + formatReminderWhen(until) + '.');
+      touchReminder(note);
+    }
+    function snoozeReminderTomorrow(noteId) {
+      const note = notes.find(n => n.id === noteId);
+      if (!note || !activeReminder(note)) return;
+      const until = new Date();
+      until.setDate(until.getDate() + 1);
+      until.setHours(9, 0, 0, 0);
+      note.reminder.snoozeUntil = until.toISOString();
+      note.reminder.notifiedFor = '';
+      note.reminder.escalationLevel = 0;
+      pushReminderHistory(note.reminder, 'soneca', 'Adiando para amanhã às 9h.');
+      touchReminder(note);
+    }
+    function completeReminder(noteId) {
+      const note = notes.find(n => n.id === noteId);
+      if (!note || !note.reminder || note.reminder.status !== 'active') return;
+      const due = reminderDueAt(note.reminder);
+      const lateMins = Math.round((Date.now() - due.getTime()) / 60000);
+      const punctuality = lateMins <= 5 ? 'No horário.' : 'Concluído ' + lateMins + ' min depois do horário.';
+      const hasNext = advanceReminder(note, 'concluído');
+      // Pontualidade entra no histórico junto da conclusão.
+      if (note.reminder.history && note.reminder.history[0]) {
+        note.reminder.history[0].detail = punctuality + (note.reminder.history[0].detail ? ' ' + note.reminder.history[0].detail : '');
+      }
+      touchReminder(note);
+      const alertBox = document.querySelector(`#reminder-alerts [data-reminder-note="${noteId}"]`);
+      if (alertBox) alertBox.remove();
+      if (document.getElementById('reminder-modal').style.display === 'flex') renderReminderModalLists();
+      alert(hasNext
+        ? '✅ Lembrete concluído. ' + punctuality + ' Próximo: ' + formatReminderWhen(new Date(note.reminder.at)) + '.'
+        : '✅ Lembrete concluído. ' + punctuality);
+    }
+    function detectDateInNote(note) {
+      // Detecção simples e segura de data/hora escrita na nota (pt-BR).
+      const text = ((note.title || '') + ' ' + (note.content || '').replace(/<[^>]*>/g, ' '))
+        .replace(/\s+/g, ' ').trim();
+      const lower = text.toLowerCase();
+      const now = new Date();
+      const withTime = (date) => {
+        const timeMatch = lower.match(/(?:às|as|à)\s*(\d{1,2})(?:[:h](\d{2}))?/) || lower.match(/\b(\d{1,2}):(\d{2})\b/);
+        if (timeMatch) date.setHours(Math.min(23, Number(timeMatch[1])), Math.min(59, Number(timeMatch[2] || 0)), 0, 0);
+        else date.setHours(9, 0, 0, 0);
+        return date;
+      };
+      let m = lower.match(/daqui a\s+(\d+)\s*(minuto|min|hora|dia)/);
+      if (m) {
+        const amount = Number(m[1]);
+        const unit = m[2];
+        const date = new Date(now.getTime() + amount * (unit.startsWith('min') ? 60000 : unit === 'hora' ? 3600000 : 86400000));
+        return { date, label: m[0] };
+      }
+      if (/depois de amanhã/.test(lower)) {
+        const date = new Date(now); date.setDate(date.getDate() + 2);
+        return { date: withTime(date), label: 'depois de amanhã' };
+      }
+      if (/amanhã/.test(lower)) {
+        const date = new Date(now); date.setDate(date.getDate() + 1);
+        return { date: withTime(date), label: 'amanhã' };
+      }
+      if (/\bhoje\b/.test(lower)) {
+        const date = withTime(new Date(now));
+        if (date > now) return { date, label: 'hoje' };
+      }
+      m = lower.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+      if (m) {
+        const year = m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])) : now.getFullYear();
+        const date = withTime(new Date(year, Number(m[2]) - 1, Number(m[1])));
+        if (date.getDate() === Number(m[1]) && date.getMonth() === Number(m[2]) - 1) {
+          if (!m[3] && date < now) date.setFullYear(year + 1);
+          return { date, label: m[0] };
+        }
+      }
+      const weekdays = { domingo: 0, segunda: 1, terça: 2, terca: 2, quarta: 3, quinta: 4, sexta: 5, sábado: 6, sabado: 6 };
+      for (const [name, day] of Object.entries(weekdays)) {
+        if (new RegExp('\\b' + name + '\\b').test(lower)) {
+          const date = new Date(now);
+          let add = (day - now.getDay() + 7) % 7;
+          date.setDate(date.getDate() + add);
+          withTime(date);
+          if (date <= now) date.setDate(date.getDate() + 7);
+          return { date, label: name };
+        }
+      }
+      return null;
+    }
+    function toLocalInputValue(date) {
+      const pad = n => String(n).padStart(2, '0');
+      return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) +
+        'T' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+    }
+    function reminderPreset(kind) {
+      const date = new Date();
+      if (kind === 'hour') date.setTime(Date.now() + 3600000);
+      else if (kind === 'tonight') {
+        date.setHours(20, 0, 0, 0);
+        if (date <= new Date()) date.setDate(date.getDate() + 1);
+      } else if (kind === 'tomorrow') {
+        date.setDate(date.getDate() + 1);
+        date.setHours(9, 0, 0, 0);
+      } else if (kind === 'week') {
+        date.setDate(date.getDate() + 7);
+        date.setHours(9, 0, 0, 0);
+      }
+      document.getElementById('reminder-datetime').value = toLocalInputValue(date);
+      reminderError('');
+    }
+    function reminderError(message) {
+      const el = document.getElementById('reminder-error');
+      if (!el) return;
+      el.textContent = message || '';
+      el.style.display = message ? 'block' : 'none';
+    }
+    function updateReminderNotificationButton() {
+      const btn = document.getElementById('reminder-notification-btn');
+      if (!btn) return;
+      if (!('Notification' in window)) { btn.textContent = 'Notificação não disponível neste navegador'; btn.disabled = true; return; }
+      btn.disabled = false;
+      btn.textContent = Notification.permission === 'granted' ? '✅ Notificação permitida'
+        : Notification.permission === 'denied' ? 'Notificação bloqueada no navegador'
+        : 'Permitir notificação';
+    }
+    async function requestReminderNotification() {
+      if (!('Notification' in window)) { reminderError('Este navegador não tem notificação. O aviso dentro do Aponta continua funcionando.'); return; }
+      try {
+        const result = await Notification.requestPermission();
+        updateReminderNotificationButton();
+        if (result === 'granted') reminderError('');
+        else reminderError('Notificação não permitida. Sem problema: o aviso aparece dentro do Aponta. Para mudar, libere nas permissões do navegador.');
+      } catch {
+        reminderError('Não foi possível pedir a permissão agora. O aviso dentro do Aponta continua funcionando.');
+      }
+    }
+    function openReminderModal() {
+      const note = notes.find(n => n.id === currentNoteId);
+      if (!note) { alert('Abra uma nota primeiro para criar o lembrete dela.'); return; }
+      document.getElementById('reminder-note-title').textContent = 'Nota: ' + (note.title || 'Nota sem título');
+      const r = note.reminder && note.reminder.status === 'active' ? note.reminder : null;
+      const base = r ? reminderDueAt(r) : new Date(Date.now() + 3600000);
+      document.getElementById('reminder-datetime').value = toLocalInputValue(base);
+      document.getElementById('reminder-recurrence').value = r ? (r.recurrence || 'none') : 'none';
+      document.getElementById('reminder-prealert').value = String(r ? (Number(r.preAlertMinutes) || 0) : 0);
+      document.getElementById('reminder-chain').value = String(r ? (Number(r.chainAfterDoneDays) || 0) : 0);
+      document.getElementById('reminder-checklist-only').checked = Boolean(r && r.checklistOnly);
+      const settings = reminderSettings();
+      document.getElementById('reminder-quiet-enabled').checked = settings.quietEnabled;
+      document.getElementById('reminder-quiet-start').value = settings.quietStart;
+      document.getElementById('reminder-quiet-end').value = settings.quietEnd;
+      document.getElementById('reminder-remove-btn').style.display = r ? '' : 'none';
+      reminderError('');
+      updateReminderNotificationButton();
+      // Sugestão de data escrita no texto da nota (ele confirma tocando).
+      const detectedBox = document.getElementById('reminder-detected');
+      const detected = detectDateInNote(note);
+      reminderDetectedDate = detected ? detected.date : null;
+      if (detected && (!r || Math.abs(detected.date - reminderDueAt(r)) > 60000)) {
+        detectedBox.style.display = 'block';
+        detectedBox.innerHTML = '💡 Achei “' + escapeHtml(detected.label) + '” no texto da nota: <strong>' +
+          escapeHtml(formatReminderWhen(detected.date)) + '</strong>. ' +
+          '<button class="btn btn-light" style="padding:4px 9px; font-size:12px;" onclick="useDetectedReminderDate()">Usar esta data</button>';
+      } else {
+        detectedBox.style.display = 'none';
+        detectedBox.innerHTML = '';
+      }
+      renderReminderModalLists();
+      openModal('reminder-modal');
+    }
+    function useDetectedReminderDate() {
+      if (!reminderDetectedDate) return;
+      document.getElementById('reminder-datetime').value = toLocalInputValue(reminderDetectedDate);
+      reminderError('');
+    }
+    function saveReminder() {
+      const note = notes.find(n => n.id === currentNoteId);
+      if (!note) { reminderError('Abra uma nota primeiro para criar o lembrete dela.'); return; }
+      const value = document.getElementById('reminder-datetime').value;
+      const when = value ? new Date(value) : null;
+      if (!when || !Number.isFinite(when.getTime())) {
+        reminderError('Escolha a data e a hora do lembrete, ou toque em um dos botões rápidos.');
+        return;
+      }
+      if (when <= new Date()) {
+        reminderError('Essa data já passou. Escolha um horário daqui para frente.');
+        return;
+      }
+      const quietEnabled = document.getElementById('reminder-quiet-enabled').checked;
+      const quietStart = document.getElementById('reminder-quiet-start').value || '22:00';
+      const quietEnd = document.getElementById('reminder-quiet-end').value || '07:30';
+      if (quietEnabled && quietStart === quietEnd) {
+        reminderError('O horário quieto não pode começar e terminar na mesma hora.');
+        return;
+      }
+      saveReminderSettings({ quietEnabled, quietStart, quietEnd });
+      const previous = note.reminder || {};
+      note.reminder = {
+        id: previous.id || ('lembrete-' + Date.now()),
+        at: when.toISOString(),
+        recurrence: document.getElementById('reminder-recurrence').value,
+        preAlertMinutes: Number(document.getElementById('reminder-prealert').value) || 0,
+        chainAfterDoneDays: Number(document.getElementById('reminder-chain').value) || 0,
+        checklistOnly: document.getElementById('reminder-checklist-only').checked,
+        status: 'active',
+        snoozeUntil: '',
+        preNotifiedFor: '',
+        notifiedFor: '',
+        escalationLevel: 0,
+        createdAt: previous.createdAt || new Date().toISOString(),
+        history: Array.isArray(previous.history) ? previous.history : []
+      };
+      pushReminderHistory(note.reminder, previous.at ? 'alterado' : 'criado',
+        'Para ' + formatReminderWhen(when) + (reminderRecurrenceLabel(note.reminder) ? ', repete ' + reminderRecurrenceLabel(note.reminder) : '') + '.');
+      touchReminder(note);
+      closeModal('reminder-modal');
+      alert('⏰ Lembrete salvo para ' + formatReminderWhen(when) + '.');
+    }
+    function removeReminder() {
+      const note = notes.find(n => n.id === currentNoteId);
+      if (!note || !note.reminder) return;
+      if (!confirm('Remover o lembrete desta nota?')) return;
+      delete note.reminder;
+      note.reminderUpdatedAt = new Date().toISOString();
+      note.updatedAt = new Date().toISOString();
+      persistNote(note);
+      renderNotesList();
+      updateCounts();
+      updateReminderButton();
+      closeModal('reminder-modal');
+    }
+    function renderReminderModalLists() {
+      const listEl = document.getElementById('reminder-list');
+      const historyEl = document.getElementById('reminder-history');
+      if (!listEl || !historyEl) return;
+      const active = notes
+        .filter(n => !n.trashed && activeReminder(n))
+        .sort((a, b) => reminderDueAt(a.reminder) - reminderDueAt(b.reminder));
+      listEl.innerHTML = active.length ? '' : '<div class="reminder-row">Nenhum lembrete ativo.</div>';
+      active.forEach(note => {
+        const due = reminderDueAt(note.reminder);
+        const row = document.createElement('div');
+        row.className = 'reminder-row';
+        row.innerHTML = `
+          <div class="reminder-row-main">
+            <div class="reminder-row-title">${escapeHtml(note.title || 'Nota sem título')}</div>
+            <div class="reminder-row-when">${due <= new Date() ? '⏰ vencido em ' : '⏰ '}${escapeHtml(formatReminderWhen(due))}${reminderRecurrenceLabel(note.reminder) ? ' • repete ' + escapeHtml(reminderRecurrenceLabel(note.reminder)) : ''}</div>
+          </div>
+          <button class="btn-light" data-act="open">Abrir</button>
+          <button class="btn-light" data-act="done">✓ Concluir</button>
+          <button class="btn-light" data-act="snooze">Soneca 1h</button>`;
+        row.querySelector('[data-act="open"]').onclick = () => {
+          closeModal('reminder-modal');
+          loadNote(note.id);
+          document.body.classList.add('mobile-editing');
+        };
+        row.querySelector('[data-act="done"]').onclick = () => completeReminder(note.id);
+        row.querySelector('[data-act="snooze"]').onclick = () => { snoozeReminder(note.id, 60); renderReminderModalLists(); };
+        listEl.appendChild(row);
+      });
+      const current = notes.find(n => n.id === currentNoteId);
+      const history = current && current.reminder && Array.isArray(current.reminder.history) ? current.reminder.history : [];
+      historyEl.innerHTML = history.length
+        ? history.map(h => '• ' + escapeHtml(new Date(h.at).toLocaleString('pt-BR')) + ' — ' +
+            escapeHtml(h.type) + (h.detail ? ': ' + escapeHtml(h.detail) : '')).join('<br>')
+        : 'Nenhum lembrete ainda nesta nota.';
+    }
+
     /* ---------- Nuvem: Firebase Auth + Firestore ---------- */
     function cloudError(acao, err) {
       const code = (err && err.code) || '';
@@ -5951,6 +6640,12 @@ body.theme-100 {
         metaUnsub = db.collection('users').doc(cloudUser.uid).collection('meta').doc('app').onSnapshot(snap => {
           const data = snap.exists ? (snap.data() || {}) : {};
           const remote = data.notebooks;
+          if (data.reminderSettings && typeof data.reminderSettings === 'object') {
+            const localSettings = reminderSettings();
+            if (new Date(data.reminderSettings.updatedAt || 0) > new Date(localSettings.updatedAt || 0)) {
+              localStorage.setItem('aponta_reminder_settings', JSON.stringify(data.reminderSettings));
+            }
+          }
           if (typeof data.customTheme === 'string' && APONTA_THEMES.some(t => t.id === data.customTheme) && data.customTheme !== getActiveThemeId()) {
             applyThemeById(data.customTheme, false);
           }
@@ -5983,18 +6678,30 @@ body.theme-100 {
                     remote.order = local.order;
                     remote.orderUpdatedAt = local.orderUpdatedAt;
                   }
+                  if (new Date(local.reminderUpdatedAt || 0) > new Date(remote.reminderUpdatedAt || 0)) {
+                    remote.reminder = local.reminder;
+                    remote.reminderUpdatedAt = local.reminderUpdatedAt;
+                  }
                   notes[idx] = remote;
                   if (currentNoteId === remote.id && appUnlocked) loadNote(remote.id);
-                } else if (new Date(remote.orderUpdatedAt || 0) > new Date(local.orderUpdatedAt || 0)) {
-                  // So a ordem mudou em outro aparelho: aplica sem mexer no conteudo.
-                  local.order = remote.order;
-                  local.orderUpdatedAt = remote.orderUpdatedAt;
+                } else {
+                  if (new Date(remote.orderUpdatedAt || 0) > new Date(local.orderUpdatedAt || 0)) {
+                    // So a ordem mudou em outro aparelho: aplica sem mexer no conteudo.
+                    local.order = remote.order;
+                    local.orderUpdatedAt = remote.orderUpdatedAt;
+                  }
+                  if (new Date(remote.reminderUpdatedAt || 0) > new Date(local.reminderUpdatedAt || 0)) {
+                    // So o lembrete mudou em outro aparelho: aplica sem mexer no conteudo.
+                    local.reminder = remote.reminder;
+                    local.reminderUpdatedAt = remote.reminderUpdatedAt;
+                  }
                 }
               }
             }
           });
           saveLocalNotes();
-          if (appUnlocked) { renderNotebooks(); renderTagsCloud(); renderNotesList(); updateCounts(); }
+          if (appUnlocked) { renderNotebooks(); renderTagsCloud(); renderNotesList(); updateCounts(); updateReminderButton(); }
+          checkReminders();
           if (snapshot.metadata.hasPendingWrites) setSyncStatus('⏳ Pendente — enviando para a nuvem…');
           else if (snapshot.metadata.fromCache && !navigator.onLine) setSyncStatus('⚠️ Sem internet — pendente');
           else markSyncedNow();
@@ -6129,7 +6836,7 @@ body.theme-100 {
           notes.slice(i, i + 400).forEach(note => { if (noteCloudSize(note) <= 950000) batch.set(ref.doc(note.id), note); });
           await batch.commit();
         }
-        await db.collection('users').doc(cloudUser.uid).collection('meta').doc('app').set({ notebooks }, { merge: true });
+        await db.collection('users').doc(cloudUser.uid).collection('meta').doc('app').set({ notebooks, reminderSettings: reminderSettings() }, { merge: true });
         markSyncedNow();
       } catch (err) { cloudError('sincronizar agora', err); }
     }
