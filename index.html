@@ -96,6 +96,21 @@
     .reminder-row .btn-light { padding:5px 8px; font-size:11.5px; }
     .reminder-history { font-size:12px; color:var(--text-secondary); line-height:1.55; max-height:22vh; overflow:auto; margin-top:6px; }
     @media (max-width: 640px) { .reminder-grid { grid-template-columns:1fr; } #reminder-alerts { left:16px; right:16px; max-width:none; } }
+    /* Melhorias visuais (sempre cores do tema ativo) */
+    #editor-content { line-height:1.72; letter-spacing:-0.005em; }
+    #editor-content code, #editor-content pre { background:var(--accent-soft); border:1px solid var(--accent-border); border-radius:8px; }
+    #editor-content pre { padding:10px 12px; overflow-x:auto; }
+    .note-card { transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
+    .note-card:hover { transform:translateY(-2px); box-shadow:var(--shadow-md); }
+    .note-card.pinned { border-left:4px solid var(--primary); }
+    .tool-btn, .nav-item, .add-nb-btn { min-height:44px; }
+    .relative-date { color:var(--text-muted); }
+    .palette-list, .presentation-body { max-height:55vh; overflow:auto; }
+    .palette-list button { width:100%; text-align:left; margin-bottom:6px; }
+    .pomodoro-time { font-size:52px; font-weight:800; text-align:center; color:var(--primary-text); margin:10px 0; }
+    .presentation-body { font-size:18px; line-height:1.7; padding:6px 2px; }
+    .weekday-row { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0; }
+    .weekday-row label { display:inline-flex; gap:4px; align-items:center; font-size:13px; }
 
     :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
@@ -3367,6 +3382,7 @@ body.theme-100 {
         <span>Aponta</span>
       </div>
       <div style="display:flex; gap:6px; align-items:center;">
+        <button class="theme-toggle-btn" onclick="openCommandPalette()" title="Comandos e busca rápida (Ctrl+K)">⌘</button>
         <button class="theme-toggle-btn" onclick="openModal('themes-modal')" title="Escolher entre 100 temas harmoniosos">🎨</button>
         <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" title="Alternar claro / escuro">🌙</button>
       </div>
@@ -3446,6 +3462,8 @@ body.theme-100 {
       <button class="btn btn-ghost full-span" onclick="lockNow()" title="Bloquear agora">🔒 Bloquear agora</button>
       <button class="btn btn-ghost full-span" onclick="document.getElementById('import-file').click()" title="Restaurar backup JSON">📥 Importar Backup</button>
       <input type="file" id="import-file" accept=".json" style="display:none;" onchange="importBackup(event)">
+      <button class="btn btn-ghost full-span" onclick="document.getElementById('import-text-files').click()" title="Importar arquivos .txt e .md como notas">📄 Importar .txt/.md</button>
+      <input type="file" id="import-text-files" accept=".txt,.md,text/plain,text/markdown" multiple style="display:none;" onchange="importTextFiles(event)">
     </div>
   </aside>
 
@@ -3521,6 +3539,9 @@ body.theme-100 {
         <button class="tool-btn" onclick="copyPlainTextNote()" title="Copiar texto limpo da nota">📄 Copiar Texto</button>
         <button class="tool-btn" onclick="duplicateCurrentNote()" title="Duplicar esta nota">📋 Duplicar</button>
         <button class="tool-btn" onclick="exportCurrentNoteMarkdown()" title="Baixar nota como Markdown (.md)">⬇️ .MD</button>
+        <button class="tool-btn" onclick="exportCurrentNoteHtml()" title="Baixar nota como página HTML que abre offline">🌐 HTML</button>
+        <button class="tool-btn" onclick="openPresentation()" title="Apresentar a nota por seções (títulos H1/H2)">🖥️ Apresentar</button>
+        <button class="tool-btn" onclick="openPomodoro()" title="Temporizador de foco ligado a esta nota">🍅 Foco 25</button>
         <button class="tool-btn" onclick="window.print()" title="Imprimir ou Salvar como PDF">🖨️ PDF</button>
         <button class="btn" id="restore-note-btn" style="display:none;" onclick="restoreCurrentNote()" title="Restaurar nota da lixeira">♻️ Restaurar</button>
         <button class="btn btn-danger-soft" id="delete-note-btn" onclick="deleteCurrentNote()" title="Mover para lixeira">🗑️ Lixeira</button>
@@ -3768,6 +3789,12 @@ body.theme-100 {
           <strong>🗓️ Registro Diário</strong>
           <span style="font-size:11px; color:var(--text-muted); font-weight:400;">Prioridades, ocorrências e pendências do dia</span>
         </button>
+        <button class="btn btn-light" style="flex-direction:column; padding:12px; gap:4px; align-items:flex-start;" onclick="openPeriodicNote('weekly')">
+          <strong>🗓️ Nota da Semana</strong><span style="font-size:12px; color:var(--text-secondary);">Abre a da semana ou cria, sem duplicar</span>
+        </button>
+        <button class="btn btn-light" style="flex-direction:column; padding:12px; gap:4px; align-items:flex-start;" onclick="openPeriodicNote('monthly')">
+          <strong>📅 Nota do Mês</strong><span style="font-size:12px; color:var(--text-secondary);">Abre a do mês ou cria, sem duplicar</span>
+        </button>
       </div>
       <div class="modal-actions">
         <button class="btn btn-light" onclick="closeModal('templates-modal')">Fechar</button>
@@ -3800,8 +3827,12 @@ body.theme-100 {
           <select id="reminder-recurrence">
             <option value="none">Não repetir</option>
             <option value="daily">Todos os dias</option>
+            <option value="weekdays">Dias úteis (seg a sex)</option>
             <option value="weekly">Toda semana</option>
+            <option value="weekly-days">Dias da semana escolhidos</option>
             <option value="monthly">Todo mês</option>
+            <option value="monthly-last">Último dia do mês</option>
+            <option value="hourly">A cada N horas</option>
           </select>
         </div>
         <div>
@@ -3828,6 +3859,18 @@ body.theme-100 {
           <button class="btn btn-light" id="reminder-notification-btn" style="width:100%;" onclick="requestReminderNotification()">Permitir notificação</button>
         </div>
       </div>
+      <div class="reminder-grid">
+        <div><label>Repetir a cada (N):</label><input type="number" id="reminder-every" min="1" max="999" value="1"></div>
+        <div><label>Prioridade:</label><select id="reminder-priority"><option value="normal">Normal</option><option value="important">Importante</option><option value="urgent">Urgente (reavisa)</option></select></div>
+        <div><label>Reavisar urgente a cada:</label><select id="reminder-escalate"><option value="15">15 minutos</option><option value="30">30 minutos</option><option value="60">1 hora</option></select></div>
+        <div><label>Condição de rede:</label><select id="reminder-network"><option value="any">Qualquer rede</option><option value="online">Só com internet</option><option value="wifi">Só Wi-Fi (sem dados móveis)</option></select></div>
+      </div>
+      <label>Dias da semana (para "Dias da semana escolhidos"):</label>
+      <div class="weekday-row" id="reminder-weekdays">
+        <label><input type="checkbox" value="1"> seg</label><label><input type="checkbox" value="2"> ter</label><label><input type="checkbox" value="3"> qua</label><label><input type="checkbox" value="4"> qui</label><label><input type="checkbox" value="5"> sex</label><label><input type="checkbox" value="6"> sáb</label><label><input type="checkbox" value="0"> dom</label>
+      </div>
+      <label class="reminder-check"><input type="checkbox" id="reminder-spaced"> <span>Revisão espaçada: repetir também em +1, +3, +7 e +30 dias (para estudo)</span></label>
+      <div class="reminder-presets"><button class="btn btn-light" onclick="reminderForNextTask()">☑ Lembrar da próxima tarefa pendente</button></div>
       <label class="reminder-check"><input type="checkbox" id="reminder-checklist-only"> <span>Só avisar se houver tarefa pendente nesta nota (se a lista estiver toda concluída, o lembrete é dispensado)</span></label>
       <label class="reminder-check"><input type="checkbox" id="reminder-quiet-enabled"> <span>Não Perturbe: segurar o aviso no horário quieto</span></label>
       <div class="reminder-grid">
@@ -3846,12 +3889,44 @@ body.theme-100 {
         <button class="btn btn-danger-soft" id="reminder-remove-btn" onclick="removeReminder()">Remover lembrete</button>
         <button class="btn" onclick="saveReminder()">Salvar lembrete</button>
       </div>
+      <div id="reminder-buckets" class="reminder-history" style="margin-top:14px;"></div>
       <label style="margin-top:16px;">Todos os lembretes:</label>
       <div class="reminder-list" id="reminder-list"></div>
       <label style="margin-top:14px;">Histórico e pontualidade desta nota:</label>
       <div class="reminder-history" id="reminder-history">Nenhum lembrete ainda nesta nota.</div>
     </div>
   </div>
+
+  <div class="modal" id="palette-modal"><div class="modal-box" style="max-width:560px;">
+    <h3>⌘ Comandos</h3><p>Busque uma ação ou uma nota. Atalho: Ctrl+K.</p>
+    <input type="text" id="palette-input" placeholder="Ex.: nova nota, tarefas, pomodoro, nome da nota..." oninput="renderCommandPalette()">
+    <div class="palette-list" id="palette-list" style="margin-top:10px;"></div>
+    <div class="modal-actions"><button class="btn btn-light" onclick="closeModal('palette-modal')">Fechar</button></div>
+  </div></div>
+  <div class="modal" id="pomodoro-modal"><div class="modal-box" style="max-width:420px;">
+    <h3>🍅 Foco (Pomodoro)</h3><p id="pomodoro-note"></p>
+    <div class="pomodoro-time" id="pomodoro-time">25:00</div>
+    <div class="reminder-presets" style="justify-content:center;">
+      <button class="btn btn-light" onclick="setPomodoro(25)">25 min foco</button>
+      <button class="btn btn-light" onclick="setPomodoro(5)">5 min pausa</button>
+      <button class="btn btn-light" onclick="setPomodoro(50)">50 min foco</button>
+    </div>
+    <p id="pomodoro-total" style="text-align:center;"></p>
+    <div class="modal-actions">
+      <button class="btn btn-light" onclick="closeModal('pomodoro-modal')">Fechar</button>
+      <button class="btn btn-light" id="pomodoro-toggle" onclick="togglePomodoro()">▶ Começar</button>
+    </div>
+  </div></div>
+  <div class="modal" id="presentation-modal"><div class="modal-box" style="max-width:760px;">
+    <h3 id="presentation-title">🖥️ Apresentação</h3>
+    <div class="presentation-body" id="presentation-body"></div>
+    <p id="presentation-count" style="text-align:center; color:var(--text-secondary);"></p>
+    <div class="modal-actions">
+      <button class="btn btn-light" onclick="closeModal('presentation-modal')">Fechar</button>
+      <button class="btn btn-light" onclick="movePresentation(-1)">← Anterior</button>
+      <button class="btn" onclick="movePresentation(1)">Próxima →</button>
+    </div>
+  </div></div>
 
   <!-- Modal Galeria de 100 Temas Harmoniosos -->
   <div class="modal" id="themes-modal">
@@ -3964,6 +4039,7 @@ body.theme-100 {
       renderNotesList();
       updateCounts();
       setupReminders();
+      purgeExpiredTrashIfEnabled();
       if (currentNoteId) loadNote(currentNoteId);
       else clearEditorUI();
     }
@@ -4452,8 +4528,16 @@ body.theme-100 {
         const plain = (n.content || '').replace(/<[^>]*>/g, ' ');
         const attNames = atts.map(a => a.name).join(' ');
         const hay = `${n.title || ''} ${plain} ${n.tags || ''} ${n.notebook || ''} ${attNames}`.toLowerCase();
-        return parsedQuery.exactPhrases.every(t => hay.includes(t))
-          && parsedQuery.includeTerms.every(t => hay.includes(t))
+        const termOk = t => hay.includes(t) || (SEARCH_SYNONYMS[t] || []).some(syn => hay.includes(syn));
+        let proxOk = true;
+        if (parsedQuery.proximity) {
+          const words = hay.split(/[^a-zà-ú0-9]+/i).filter(Boolean);
+          const [a, b] = parsedQuery.proximity;
+          proxOk = words.some((w, i) => w.includes(a) && words.slice(Math.max(0, i - 12), i + 13).some(x => x.includes(b)));
+        }
+        return proxOk
+          && parsedQuery.exactPhrases.every(t => hay.includes(t))
+          && parsedQuery.includeTerms.filter(t => t !== '~').every(termOk)
           && parsedQuery.excludedTerms.every(t => !hay.includes(t));
       });
 
@@ -4546,7 +4630,7 @@ body.theme-100 {
           <p>${locked ? escapeHtml(snippet) : highlightSearch(snippet, parsedQuery)}</p>
           <div class="note-card-footer">
             <div><span class="nb-tag">${escapeHtml(note.notebook || 'Pessoal')}${attBadge}</span>${todoBadge}${locked ? '' : reminderBadgeHtml(note)}</div>
-            <span>${new Date(note.updatedAt).toLocaleDateString('pt-BR')}</span>
+            <span class="relative-date" title="${escapeAttr(new Date(note.updatedAt).toLocaleString('pt-BR'))}">${escapeHtml(relativeDateLabel(note.updatedAt))}</span>
           </div>
         `;
         listEl.appendChild(card);
@@ -5903,8 +5987,12 @@ body.theme-100 {
 
 
     /* ---------- Toolkit: busca avançada, índice, tarefas, dividir, histórico ---------- */
+    const SEARCH_SYNONYMS = { carro:['automóvel','automovel','veículo','veiculo'], celular:['telefone','smartphone'], reunião:['reuniao','encontro'], tarefa:['pendência','pendencia'], dinheiro:['pagamento','valor'], estudo:['revisão','revisao','aula'] };
     function parseSearchQuery(raw) {
       const exactPhrases = [], excludedTerms = [], includeTerms = [];
+      let proximity = null;
+      const prox = String(raw || '').match(/(\S+)\s*~\s*(\S+)/);
+      if (prox) proximity = [prox[1].toLowerCase(), prox[2].toLowerCase()];
       const cleaned = String(raw || '').replace(/"([^"]+)"/g, (_, phrase) => {
         if (phrase.trim()) exactPhrases.push(phrase.trim().toLowerCase());
         return ' ';
@@ -5914,7 +6002,7 @@ body.theme-100 {
         if (token.startsWith('-') && token.length > 1) excludedTerms.push(token.slice(1).toLowerCase());
         else includeTerms.push(token.toLowerCase());
       });
-      return { exactPhrases, excludedTerms, includeTerms };
+      return { exactPhrases, excludedTerms, includeTerms, proximity };
     }
     function highlightSearch(text, parsed) {
       const safe = escapeHtml(text);
@@ -6121,6 +6209,250 @@ body.theme-100 {
       URL.revokeObjectURL(url);
     }
 
+
+    /* ---------- Pacotes de melhorias: comandos, foco, apresentação e utilidades ---------- */
+    function commandPaletteItems() {
+      return [
+        { label: '＋ Nova nota', run: () => createNewNote() },
+        { label: '⚡ Captura relâmpago', run: () => openQuickCapture() },
+        { label: '📋 Modelos rápidos', run: () => openModal('templates-modal') },
+        { label: '🗓️ Nota da Semana', run: () => openPeriodicNote('weekly') },
+        { label: '📅 Nota do Mês', run: () => openPeriodicNote('monthly') },
+        { label: '☑ Todas as tarefas pendentes', run: () => openAllTasks() },
+        { label: '🕰️ Notas sem mexer há 14 dias', run: () => openStaleNotes() },
+        { label: '📊 Estatísticas gerais', run: () => openWorkspaceStats() },
+        { label: '🍅 Pomodoro / foco', run: () => openPomodoro() },
+        { label: '🖥️ Apresentar nota atual', run: () => openPresentation() },
+        { label: '🌐 Exportar nota atual em HTML', run: () => exportCurrentNoteHtml() },
+        { label: '📄 Importar .txt/.md', run: () => document.getElementById('import-text-files').click() },
+        { label: '🩺 Conferir integridade das notas', run: () => checkNotesIntegrity() },
+        { label: '🗑️ Lixeira: limpeza automática', run: () => configureTrashRetention() },
+        { label: '🎨 Temas (100 harmoniosos)', run: () => openModal('themes-modal') },
+        { label: '⏰ Lembrete da nota atual', run: () => openReminderModal() },
+        { label: '🔄 Sincronizar agora', run: () => forceSyncNow() },
+        { label: '🔒 Bloquear agora', run: () => lockNow() }
+      ];
+    }
+    function openCommandPalette() {
+      document.getElementById('palette-input').value = '';
+      renderCommandPalette();
+      openModal('palette-modal');
+      setTimeout(() => document.getElementById('palette-input').focus(), 50);
+    }
+    function renderCommandPalette() {
+      const q = document.getElementById('palette-input').value.trim().toLowerCase();
+      const list = document.getElementById('palette-list');
+      list.innerHTML = '';
+      commandPaletteItems().filter(c => !q || c.label.toLowerCase().includes(q)).forEach(cmd => {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-light'; btn.textContent = cmd.label;
+        btn.onclick = () => { closeModal('palette-modal'); cmd.run(); };
+        list.appendChild(btn);
+      });
+      if (q) notes.filter(n => !n.trashed && !isNoteLocked(n) && (n.title || '').toLowerCase().includes(q)).slice(0, 8).forEach(note => {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-light'; btn.textContent = '📝 ' + (note.title || 'Nota sem título');
+        btn.onclick = () => { closeModal('palette-modal'); if (loadNote(note.id)) document.body.classList.add('mobile-editing'); };
+        list.appendChild(btn);
+      });
+      if (!list.children.length) list.innerHTML = '<p>Nada encontrado.</p>';
+    }
+    function openPeriodicNote(period) {
+      closeModal('templates-modal');
+      const now = new Date();
+      let title, content;
+      if (period === 'weekly') {
+        const monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+        title = 'Semana de ' + monday.toLocaleDateString('pt-BR');
+        content = '<h3>🎯 Foco da semana</h3><div class="todo-row"><input type="checkbox"><span>Meta principal</span></div><h3>🗒️ Anotações</h3><ul><li></li></ul>';
+      } else {
+        title = 'Mês de ' + now.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+        content = '<h3>🎯 Foco do mês</h3><div class="todo-row"><input type="checkbox"><span>Meta principal</span></div><h3>🗒️ Anotações</h3><ul><li></li></ul>';
+      }
+      const existing = notes.find(n => !n.trashed && (n.title || '') === title);
+      if (existing) { if (loadNote(existing.id)) document.body.classList.add('mobile-editing'); return; }
+      const note = { id: Date.now().toString(), title, content, notebook: notebooks[0] || 'Pessoal', tags: period === 'weekly' ? '#semana' : '#mes', starred: false, pinned: false, trashed: false, attachments: [], order: nextTopOrder(), orderUpdatedAt: new Date().toISOString(), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+      notes.unshift(note); currentNoteId = note.id;
+      persistNote(note); renderNotebooks(); renderNotesList(); updateCounts(); loadNote(note.id);
+      document.body.classList.add('mobile-editing');
+    }
+    function openAllTasks() {
+      const items = [];
+      notes.filter(n => !n.trashed && !isNoteLocked(n)).forEach(note => {
+        const tmp = document.createElement('div'); tmp.innerHTML = sanitizeHtml(note.content || '');
+        tmp.querySelectorAll('.todo-row').forEach(row => {
+          const cb = row.querySelector('input[type="checkbox"]');
+          if (cb && !cb.checked) items.push({ label: '☑ ' + ((row.querySelector('span')?.textContent || row.textContent || '').trim()) + ' — ' + (note.title || 'Nota sem título'),
+            onClick: () => { closeModal('toolkit-modal'); if (loadNote(note.id)) document.body.classList.add('mobile-editing'); } });
+        });
+      });
+      openToolkitModal('☑ Todas as tarefas pendentes', items.length ? items.length + ' tarefa(s) aberta(s). Toque para abrir a nota.' : 'Nenhuma tarefa pendente. 🎉', items);
+    }
+    function openStaleNotes() {
+      const limit = Date.now() - 14 * 86400000;
+      const stale = notes.filter(n => !n.trashed && !isNoteLocked(n) && new Date(n.updatedAt).getTime() < limit)
+        .sort((a, b) => new Date(a.updatedAt) - new Date(b.updatedAt));
+      openToolkitModal('🕰️ Notas sem mexer há 14 dias', stale.length ? 'Toque para revisar uma delas.' : 'Nenhuma nota parada há tanto tempo.',
+        stale.map(n => ({ label: (n.title || 'Nota sem título') + ' — ' + relativeDateLabel(n.updatedAt),
+          onClick: () => { closeModal('toolkit-modal'); if (loadNote(n.id)) document.body.classList.add('mobile-editing'); } })));
+    }
+    function openWorkspaceStats() {
+      const active = notes.filter(n => !n.trashed);
+      const tags = {};
+      active.forEach(n => extractNoteTags(n).forEach(t => { tags[t] = (tags[t] || 0) + 1; }));
+      const topTags = Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([t, c]) => t + ' (' + c + ')').join(', ') || 'nenhuma';
+      const atts = active.reduce((acc, n) => acc + (Array.isArray(n.attachments) ? n.attachments.length : 0), 0);
+      const driveAtts = active.reduce((acc, n) => acc + (Array.isArray(n.attachments) ? n.attachments.filter(a => a.driveId).length : 0), 0);
+      const tasks = active.filter(n => !isNoteLocked(n)).reduce((acc, n) => { const t = getTodoStats(n.content || ''); return { done: acc.done + t.done, total: acc.total + t.total }; }, { done: 0, total: 0 });
+      openToolkitModal('📊 Estatísticas gerais', 'Um retrato rápido do seu Aponta.', [
+        { heading: true, label: '📝 Notas: ' + active.length + ' em ' + notebooks.length + ' caderno(s) • 🗑️ Lixeira: ' + notes.filter(n => n.trashed).length },
+        { heading: true, label: '☑ Tarefas: ' + tasks.done + '/' + tasks.total + ' concluídas' },
+        { heading: true, label: '📎 Anexos: ' + atts + ' (' + driveAtts + ' no seu Drive)' },
+        { heading: true, label: '🏷️ Etiquetas mais usadas: ' + topTags },
+        { heading: true, label: '⏰ Lembretes ativos: ' + active.filter(n => activeReminder(n)).length + ' • 🍅 Foco registrado: ' + pomodoroTotalMinutes() + ' min' }
+      ]);
+    }
+    async function importTextFiles(event) {
+      const files = [...(event.target.files || [])];
+      event.target.value = '';
+      if (!files.length) return;
+      const nb = filterMode === 'notebook' && selectedNotebook ? selectedNotebook : (notebooks[0] || 'Pessoal');
+      let created = 0;
+      for (const file of files) {
+        if (!/\.(txt|md)$/i.test(file.name)) continue;
+        const text = await file.text();
+        const title = file.name.replace(/\.(txt|md)$/i, '');
+        const content = text.split(/\n{2,}/).map(block => {
+          const t = block.trim(); if (!t) return '';
+          if (/^#{1,3}\s/.test(t)) return '<h3>' + escapeHtml(t.replace(/^#{1,3}\s/, '')) + '</h3>';
+          return '<p>' + escapeHtml(t).replace(/\n/g, '<br>') + '</p>';
+        }).join('');
+        const note = { id: (Date.now() + created).toString(), title, content, notebook: nb, tags: '#importado', starred: false, pinned: false, trashed: false, attachments: [], order: nextTopOrder(), orderUpdatedAt: new Date().toISOString(), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+        notes.unshift(note); persistNote(note); created++;
+      }
+      renderNotebooks(); renderTagsCloud(); renderNotesList(); updateCounts();
+      alert(created ? '📄 ' + created + ' nota(s) importada(s) para o caderno ' + nb + '.' : 'Nenhum arquivo .txt ou .md válido foi escolhido.');
+    }
+    function checkNotesIntegrity() {
+      const seen = new Set(); let fixed = 0, dupes = 0;
+      notes.forEach(note => {
+        if (!note.id || seen.has(note.id)) { note.id = Date.now().toString() + '-' + Math.random().toString(36).slice(2, 7); dupes++; fixed++; }
+        seen.add(note.id);
+        if (!Array.isArray(note.attachments)) { note.attachments = []; fixed++; }
+        if (!note.notebook) { note.notebook = 'Pessoal'; fixed++; }
+        if (!note.updatedAt || !Number.isFinite(new Date(note.updatedAt).getTime())) { note.updatedAt = new Date().toISOString(); fixed++; }
+        if (typeof note.content !== 'string') { note.content = ''; fixed++; }
+      });
+      if (fixed) { saveLocalNotes(); renderNotebooks(); renderNotesList(); updateCounts(); }
+      alert(fixed ? '🩺 Integridade conferida: ' + fixed + ' ajuste(s) feito(s) (' + dupes + ' identificador(es) repetido(s) corrigido(s)). Nenhuma nota foi apagada.'
+        : '🩺 Integridade conferida: está tudo certo, nada precisou de ajuste.');
+    }
+    function configureTrashRetention() {
+      const current = Number(localStorage.getItem('aponta_trash_retention_days')) || 0;
+      const answer = prompt('Limpeza automática da Lixeira: apagar de vez notas com mais de quantos dias?\n\n0 = desligado (nada apaga sozinho). Ex.: 30', String(current));
+      if (answer === null) return;
+      const days = Math.max(0, Math.min(3650, parseInt(answer, 10) || 0));
+      localStorage.setItem('aponta_trash_retention_days', String(days));
+      alert(days ? '🗑️ Limpeza automática ligada: notas na Lixeira há mais de ' + days + ' dias serão apagadas de vez ao abrir o Aponta.'
+        : '🗑️ Limpeza automática desligada. Nada apaga sozinho.');
+      purgeExpiredTrashIfEnabled();
+    }
+    function purgeExpiredTrashIfEnabled() {
+      const days = Number(localStorage.getItem('aponta_trash_retention_days')) || 0;
+      if (!days) return;
+      const limit = Date.now() - days * 86400000;
+      const expired = notes.filter(n => n.trashed && new Date(n.trashedAt || n.updatedAt).getTime() < limit);
+      if (!expired.length) return;
+      const ids = expired.map(n => n.id);
+      notes = notes.filter(n => !ids.includes(n.id));
+      saveLocalNotes();
+      if (userNotesRef()) Promise.all(ids.map(id => userNotesRef().doc(id).delete())).then(markSyncedNow).catch(err => cloudError('limpar a lixeira antiga na nuvem', err));
+      renderNotesList(); updateCounts();
+    }
+    let pomodoroTimerId = null, pomodoroSecondsLeft = 25 * 60, pomodoroMinutes = 25;
+    function pomodoroTotalMinutes() {
+      try { return (JSON.parse(localStorage.getItem('aponta_focus_sessions')) || []).reduce((a, s) => a + (Number(s.minutes) || 0), 0); } catch { return 0; }
+    }
+    function renderPomodoro() {
+      const m = Math.floor(pomodoroSecondsLeft / 60), sec = pomodoroSecondsLeft % 60;
+      document.getElementById('pomodoro-time').textContent = String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+      document.getElementById('pomodoro-toggle').textContent = pomodoroTimerId ? '⏸ Pausar' : '▶ Começar';
+      document.getElementById('pomodoro-total').textContent = '🍅 Foco já registrado: ' + pomodoroTotalMinutes() + ' min';
+    }
+    function openPomodoro() {
+      const note = notes.find(n => n.id === currentNoteId);
+      document.getElementById('pomodoro-note').textContent = note ? 'Ligado à nota: ' + displayNoteTitle(note) : 'Abra uma nota para ligar a sessão a ela.';
+      renderPomodoro(); openModal('pomodoro-modal');
+    }
+    function setPomodoro(minutes) {
+      pomodoroMinutes = minutes; pomodoroSecondsLeft = minutes * 60;
+      if (pomodoroTimerId) { clearInterval(pomodoroTimerId); pomodoroTimerId = null; }
+      renderPomodoro();
+    }
+    function togglePomodoro() {
+      if (pomodoroTimerId) { clearInterval(pomodoroTimerId); pomodoroTimerId = null; renderPomodoro(); return; }
+      pomodoroTimerId = setInterval(() => {
+        pomodoroSecondsLeft--;
+        if (pomodoroSecondsLeft <= 0) {
+          clearInterval(pomodoroTimerId); pomodoroTimerId = null; pomodoroSecondsLeft = 0;
+          if (pomodoroMinutes >= 15) {
+            try {
+              const sessions = JSON.parse(localStorage.getItem('aponta_focus_sessions')) || [];
+              sessions.push({ noteId: currentNoteId || '', minutes: pomodoroMinutes, at: new Date().toISOString() });
+              localStorage.setItem('aponta_focus_sessions', JSON.stringify(sessions.slice(-200)));
+            } catch {}
+          }
+          alert('🍅 Tempo de foco concluído! Faça uma pausa.');
+        }
+        renderPomodoro();
+      }, 1000);
+      renderPomodoro();
+    }
+    let presentationSlides = [], presentationIndex = 0;
+    function openPresentation() {
+      const note = notes.find(n => n.id === currentNoteId);
+      if (!note) { alert('Abra uma nota primeiro para apresentar.'); return; }
+      const tmp = document.createElement('div');
+      tmp.innerHTML = sanitizeHtml(note.content || '');
+      presentationSlides = [];
+      let current = '';
+      [...tmp.childNodes].forEach(node => {
+        const html = node.nodeType === 3 ? escapeHtml(node.textContent) : node.outerHTML;
+        if (node.nodeType === 1 && ['H1', 'H2'].includes(node.tagName) && current.trim()) { presentationSlides.push(current); current = html; }
+        else current += html;
+      });
+      if (current.trim()) presentationSlides.push(current);
+      if (!presentationSlides.length) presentationSlides = ['<p>Nota vazia.</p>'];
+      presentationIndex = 0;
+      document.getElementById('presentation-title').textContent = '🖥️ ' + displayNoteTitle(note);
+      renderPresentation(); openModal('presentation-modal');
+    }
+    function renderPresentation() {
+      document.getElementById('presentation-body').innerHTML = presentationSlides[presentationIndex] || '';
+      document.getElementById('presentation-count').textContent = 'Seção ' + (presentationIndex + 1) + ' de ' + presentationSlides.length;
+    }
+    function movePresentation(dir) {
+      presentationIndex = Math.max(0, Math.min(presentationSlides.length - 1, presentationIndex + dir));
+      renderPresentation();
+    }
+    function exportCurrentNoteHtml() {
+      const note = notes.find(n => n.id === currentNoteId);
+      if (!note) { alert('Abra uma nota primeiro para exportar.'); return; }
+      const cs = getComputedStyle(document.body);
+      const bg = cs.getPropertyValue('--bg-editor').trim() || '#ffffff';
+      const fg = cs.getPropertyValue('--text-main').trim() || '#1a1a1a';
+      const accent = cs.getPropertyValue('--primary-text').trim() || '#1e7e4e';
+      const title = (note.title || 'Nota sem título').trim();
+      const html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+        '<title>' + escapeHtml(title) + '</title><style>body{font-family:system-ui,sans-serif;background:' + bg + ';color:' + fg + ';max-width:760px;margin:0 auto;padding:28px 20px;line-height:1.7}h1{color:' + accent + '}a{color:' + accent + '}blockquote{border-left:4px solid ' + accent + ';margin-left:0;padding-left:14px}.todo-row{display:flex;gap:8px;align-items:center}</style></head><body>' +
+        '<h1>' + escapeHtml(title) + '</h1><p><small>Caderno: ' + escapeHtml(note.notebook || 'Pessoal') + ' • Atualizado: ' + escapeHtml(new Date(note.updatedAt).toLocaleString('pt-BR')) + '</small></p>' +
+        sanitizeHtml(note.content || '') + '</body></html>';
+      const safeName = title.toLowerCase().replace(/[^a-z0-9à-ú_-]+/gi, '-').replace(/^-+|-+$/g, '') || 'nota-aponta';
+      const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+      const a = document.createElement('a'); a.href = url; a.download = safeName + '.html'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
     /* Produtividade no Editor */
     function execCmd(cmd, value = null) {
       document.getElementById('editor-content').focus();
@@ -6178,7 +6510,10 @@ body.theme-100 {
     function setupKeyboardShortcuts() {
       window.addEventListener('keydown', (e) => {
         if (!appUnlocked) return;
-        if (e.ctrlKey && e.altKey && e.key.toLowerCase() === 'n') {
+        if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          openCommandPalette();
+        } else if (e.ctrlKey && e.altKey && e.key.toLowerCase() === 'n') {
           e.preventDefault();
           createNewNote();
         } else if (e.ctrlKey && e.altKey && e.key.toLowerCase() === 'c') {
@@ -7199,7 +7534,9 @@ body.theme-100 {
       return date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     }
     function reminderRecurrenceLabel(reminder) {
-      return { daily: 'todos os dias', weekly: 'toda semana', monthly: 'todo mês' }[reminder.recurrence] || '';
+      const every = Number(reminder.recurrenceEvery) || 1;
+      const base = { daily: 'todos os dias', weekdays: 'dias úteis', weekly: 'toda semana', 'weekly-days': 'dias escolhidos da semana', monthly: 'todo mês', 'monthly-last': 'último dia do mês', hourly: 'a cada ' + every + ' hora(s)' }[reminder.recurrence] || '';
+      return base && every > 1 && reminder.recurrence !== 'hourly' ? base + ' (a cada ' + every + ')' : base;
     }
     function reminderBadgeHtml(note) {
       const r = note.reminder;
@@ -7233,26 +7570,43 @@ body.theme-100 {
       updateCounts();
       updateReminderButton();
     }
-    function nextRecurrence(from, recurrence) {
+    function nextRecurrence(from, recurrence, opts = {}) {
+      const every = Math.max(1, Number(opts.every) || 1);
       const next = new Date(from);
-      if (recurrence === 'daily') next.setDate(next.getDate() + 1);
-      else if (recurrence === 'weekly') next.setDate(next.getDate() + 7);
-      else if (recurrence === 'monthly') {
+      if (recurrence === 'hourly') next.setHours(next.getHours() + every);
+      else if (recurrence === 'daily') next.setDate(next.getDate() + every);
+      else if (recurrence === 'weekdays') {
+        do { next.setDate(next.getDate() + 1); } while ([0, 6].includes(next.getDay()));
+      } else if (recurrence === 'weekly') next.setDate(next.getDate() + 7 * every);
+      else if (recurrence === 'weekly-days') {
+        const days = (Array.isArray(opts.weekDays) && opts.weekDays.length ? opts.weekDays : [from.getDay()]).map(Number);
+        do { next.setDate(next.getDate() + 1); } while (!days.includes(next.getDay()));
+      } else if (recurrence === 'monthly' || recurrence === 'monthly-last') {
         const day = next.getDate();
         next.setDate(1);
-        next.setMonth(next.getMonth() + 1);
+        next.setMonth(next.getMonth() + every);
         const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate();
-        next.setDate(Math.min(day, lastDay));
+        next.setDate(recurrence === 'monthly-last' ? lastDay : Math.min(day, lastDay));
       } else return null;
       return next;
     }
     function advanceReminder(note, reason) {
       const r = note.reminder;
       const scheduled = new Date(r.at);
+      if (Array.isArray(r.series) && r.series.length) {
+        let next = new Date(r.series.shift());
+        while (next <= new Date() && r.series.length) next = new Date(r.series.shift());
+        if (next > new Date()) {
+          r.at = next.toISOString(); r.snoozeUntil = ''; r.preNotifiedFor = ''; r.notifiedFor = ''; r.escalationLevel = 0;
+          pushReminderHistory(r, reason, 'Revisão espaçada: próximo em ' + formatReminderWhen(next) + '.');
+          return true;
+        }
+      }
       if (r.recurrence && r.recurrence !== 'none') {
-        let next = nextRecurrence(scheduled, r.recurrence);
+        const opts = { every: r.recurrenceEvery, weekDays: r.weekDays };
+        let next = nextRecurrence(scheduled, r.recurrence, opts);
         // Se ficou muito para trás (app fechado por dias), pula para a próxima futura.
-        while (next && next <= new Date()) next = nextRecurrence(next, r.recurrence);
+        while (next && next <= new Date()) next = nextRecurrence(next, r.recurrence, opts);
         r.at = next.toISOString();
         r.snoozeUntil = '';
         r.preNotifiedFor = '';
@@ -7347,8 +7701,11 @@ body.theme-100 {
           <button class="btn" data-act="open">Abrir nota</button>
           <button class="btn" data-act="done">✓ Concluir</button>
           <button class="btn-light" data-act="snooze10">Soneca 10 min</button>
+          <button class="btn-light" data-act="snooze30">30 min</button>
           <button class="btn-light" data-act="snooze60">Soneca 1 hora</button>
+          <button class="btn-light" data-act="snooze180">3 horas</button>
           <button class="btn-light" data-act="snoozeTomorrow">Amanhã 9h</button>
+          <button class="btn-light" data-act="snoozeMonday">Segunda 8h</button>
           <button class="btn-light" data-act="dismiss">Agora não</button>
         </div>`;
       el.querySelector('[data-act="open"]').onclick = () => {
@@ -7360,6 +7717,9 @@ body.theme-100 {
       el.querySelector('[data-act="snooze10"]').onclick = () => { el.remove(); snoozeReminder(note.id, 10); };
       el.querySelector('[data-act="snooze60"]').onclick = () => { el.remove(); snoozeReminder(note.id, 60); };
       el.querySelector('[data-act="snoozeTomorrow"]').onclick = () => { el.remove(); snoozeReminderTomorrow(note.id); };
+      el.querySelector('[data-act="snooze30"]').onclick = () => { el.remove(); snoozeReminder(note.id, 30); };
+      el.querySelector('[data-act="snooze180"]').onclick = () => { el.remove(); snoozeReminder(note.id, 180); };
+      el.querySelector('[data-act="snoozeMonday"]').onclick = () => { el.remove(); snoozeReminderNextMonday(note.id); };
       el.querySelector('[data-act="dismiss"]').onclick = () => el.remove();
       box.appendChild(el);
     }
@@ -7396,6 +7756,12 @@ body.theme-100 {
           return;
         }
         if (now < due) return;
+        // Condição de rede: segura o aviso até ter a conexão pedida.
+        if (r.network === 'online' && !navigator.onLine) return;
+        if (r.network === 'wifi') {
+          const conn = navigator.connection || {};
+          if (!navigator.onLine || conn.saveData || /cellular|2g|3g/.test(conn.effectiveType || '') || conn.type === 'cellular') return;
+        }
 
         // Condicional a checklist: lista toda concluída dispensa o aviso.
         if (r.checklistOnly) {
@@ -7411,7 +7777,9 @@ body.theme-100 {
 
         // Escalonamento de atrasos: avisa no vencimento, +15 min, +1 h, +4 h, depois 1x por dia.
         const overdueMins = Math.floor((now - due) / 60000);
-        const level = overdueMins >= 1440 ? 4 + Math.floor(overdueMins / 1440)
+        const level = r.priority === 'urgent'
+          ? Math.floor(overdueMins / Math.max(5, Number(r.escalateAfterMinutes) || 15))
+          : overdueMins >= 1440 ? 4 + Math.floor(overdueMins / 1440)
           : overdueMins >= 240 ? 3
           : overdueMins >= 60 ? 2
           : overdueMins >= 15 ? 1 : 0;
@@ -7467,6 +7835,17 @@ body.theme-100 {
       note.reminder.notifiedFor = '';
       note.reminder.escalationLevel = 0;
       pushReminderHistory(note.reminder, 'soneca', 'Adiando para amanhã às 9h.');
+      touchReminder(note);
+    }
+    function snoozeReminderNextMonday(noteId) {
+      const note = notes.find(n => n.id === noteId);
+      if (!note || !activeReminder(note)) return;
+      const until = new Date();
+      do { until.setDate(until.getDate() + 1); } while (until.getDay() !== 1);
+      until.setHours(8, 0, 0, 0);
+      note.reminder.snoozeUntil = until.toISOString();
+      note.reminder.notifiedFor = ''; note.reminder.escalationLevel = 0;
+      pushReminderHistory(note.reminder, 'soneca', 'Adiando para segunda às 8h.');
       touchReminder(note);
     }
     function completeReminder(noteId) {
@@ -7588,6 +7967,33 @@ body.theme-100 {
         reminderError('Não foi possível pedir a permissão agora. O aviso dentro do Aponta continua funcionando.');
       }
     }
+    function reminderForNextTask() {
+      const note = notes.find(n => n.id === currentNoteId);
+      if (!note) { reminderError('Abra uma nota primeiro.'); return; }
+      const tmp = document.createElement('div');
+      tmp.innerHTML = sanitizeHtml(note.content || '');
+      const row = [...tmp.querySelectorAll('.todo-row')].find(r => { const cb = r.querySelector('input[type="checkbox"]'); return cb && !cb.checked; });
+      if (!row) { reminderError('Esta nota não tem tarefa pendente.'); return; }
+      const label = (row.querySelector('span')?.textContent || row.textContent || '').trim();
+      const when = new Date(); when.setDate(when.getDate() + 1); when.setHours(9, 0, 0, 0);
+      document.getElementById('reminder-datetime').value = toLocalInputValue(when);
+      document.getElementById('reminder-checklist-only').checked = true;
+      note.reminder = Object.assign({}, note.reminder || {}, { taskLabel: label });
+      reminderError('');
+      alert('☑ Próxima tarefa: “' + label + '”. Lembrete ajustado para amanhã às 9h — toque em Salvar lembrete.');
+    }
+    function relativeDateLabel(iso) {
+      const d = new Date(iso); if (!Number.isFinite(d.getTime())) return '';
+      const mins = Math.floor((Date.now() - d.getTime()) / 60000);
+      if (mins < 1) return 'agora';
+      if (mins < 60) return 'há ' + mins + ' min';
+      const hours = Math.floor(mins / 60);
+      if (hours < 24) return 'há ' + hours + ' h';
+      const days = Math.floor(hours / 24);
+      if (days === 1) return 'ontem';
+      if (days < 30) return 'há ' + days + ' dias';
+      return d.toLocaleDateString('pt-BR');
+    }
     function openReminderModal() {
       const note = notes.find(n => n.id === currentNoteId);
       if (!note) { alert('Abra uma nota primeiro para criar o lembrete dela.'); return; }
@@ -7599,6 +8005,12 @@ body.theme-100 {
       document.getElementById('reminder-prealert').value = String(r ? (Number(r.preAlertMinutes) || 0) : 0);
       document.getElementById('reminder-chain').value = String(r ? (Number(r.chainAfterDoneDays) || 0) : 0);
       document.getElementById('reminder-checklist-only').checked = Boolean(r && r.checklistOnly);
+      document.getElementById('reminder-every').value = String(r ? (Number(r.recurrenceEvery) || 1) : 1);
+      document.getElementById('reminder-priority').value = r ? (r.priority || 'normal') : 'normal';
+      document.getElementById('reminder-escalate').value = String(r ? (Number(r.escalateAfterMinutes) || 15) : 15);
+      document.getElementById('reminder-network').value = r ? (r.network || 'any') : 'any';
+      document.getElementById('reminder-spaced').checked = Boolean(r && Array.isArray(r.series) && r.series.length);
+      document.querySelectorAll('#reminder-weekdays input').forEach(cb => { cb.checked = Boolean(r && Array.isArray(r.weekDays) && r.weekDays.map(Number).includes(Number(cb.value))); });
       const settings = reminderSettings();
       document.getElementById('reminder-quiet-enabled').checked = settings.quietEnabled;
       document.getElementById('reminder-quiet-start').value = settings.quietStart;
@@ -7653,6 +8065,15 @@ body.theme-100 {
         id: previous.id || ('lembrete-' + Date.now()),
         at: when.toISOString(),
         recurrence: document.getElementById('reminder-recurrence').value,
+        recurrenceEvery: Math.max(1, Number(document.getElementById('reminder-every').value) || 1),
+        weekDays: [...document.querySelectorAll('#reminder-weekdays input:checked')].map(cb => Number(cb.value)),
+        priority: document.getElementById('reminder-priority').value,
+        escalateAfterMinutes: Number(document.getElementById('reminder-escalate').value) || 15,
+        network: document.getElementById('reminder-network').value,
+        taskLabel: previous.taskLabel || '',
+        series: document.getElementById('reminder-spaced').checked
+          ? [1, 3, 7, 30].map(d => { const x = new Date(when); x.setDate(x.getDate() + d); return x.toISOString(); })
+          : [],
         preAlertMinutes: Number(document.getElementById('reminder-prealert').value) || 0,
         chainAfterDoneDays: Number(document.getElementById('reminder-chain').value) || 0,
         checklistOnly: document.getElementById('reminder-checklist-only').checked,
@@ -7712,6 +8133,27 @@ body.theme-100 {
         row.querySelector('[data-act="snooze"]').onclick = () => { snoozeReminder(note.id, 60); renderReminderModalLists(); };
         listEl.appendChild(row);
       });
+      const bucketsEl = document.getElementById('reminder-buckets');
+      if (bucketsEl) {
+        const now = new Date();
+        const endToday = new Date(now); endToday.setHours(23, 59, 59, 999);
+        const in7 = new Date(now.getTime() + 7 * 86400000);
+        const overdue = active.filter(n => reminderDueAt(n.reminder) <= now).length;
+        const today = active.filter(n => { const d = reminderDueAt(n.reminder); return d > now && d <= endToday; }).length;
+        const week = active.filter(n => { const d = reminderDueAt(n.reminder); return d > endToday && d <= in7; }).length;
+        const byNb = {};
+        active.forEach(n => { byNb[n.notebook || 'Pessoal'] = (byNb[n.notebook || 'Pessoal'] || 0) + 1; });
+        const digest = Object.entries(byNb).map(([k, v]) => k + ': ' + v).join(' • ');
+        let doneCount = 0, firedCount = 0;
+        notes.forEach(n => (n.reminder && Array.isArray(n.reminder.history) ? n.reminder.history : []).forEach(h => {
+          if (h.type === 'concluído') doneCount++;
+          if (['avisado', 'atrasado', 'pré-aviso'].includes(h.type)) firedCount++;
+        }));
+        const rate = firedCount ? Math.round(doneCount / Math.max(1, firedCount) * 100) : 0;
+        bucketsEl.innerHTML = '<strong>Resumo:</strong> ⏰ Atrasados: ' + overdue + ' • Hoje: ' + today + ' • Próximos 7 dias: ' + week +
+          (digest ? '<br>Por caderno: ' + escapeHtml(digest) : '') +
+          '<br>Histórico: ' + doneCount + ' concluído(s), ' + firedCount + ' aviso(s)' + (firedCount ? ' — taxa de conclusão ' + rate + '%' : '') + '.';
+      }
       const current = notes.find(n => n.id === currentNoteId);
       const history = current && current.reminder && Array.isArray(current.reminder.history) ? current.reminder.history : [];
       historyEl.innerHTML = history.length
