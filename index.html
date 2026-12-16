@@ -5792,6 +5792,49 @@ body.theme-100 {
       if (attempts().until > Date.now()) lockTimer = setInterval(tick, 500);
     }
     function validPin(pin) { return /^\d{4,12}$/.test(pin); }
+
+    // Atalhos do ícone e compartilhar de outros aplicativos (APK/PWA).
+    // Só age depois de desbloquear; limpa a URL para não repetir ao recarregar.
+    let entryParamsHandled = false;
+    function handleEntryParams() {
+      if (entryParamsHandled || !appUnlocked) return;
+      entryParamsHandled = true;
+      let params;
+      try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
+      const action = params.get('acao') || '';
+      const sharedTitle = (params.get('compartilhar_titulo') || '').trim();
+      const sharedText = (params.get('compartilhar_texto') || '').trim();
+      const sharedUrl = (params.get('compartilhar_url') || '').trim();
+      if (!action && !sharedTitle && !sharedText && !sharedUrl) return;
+      try { window.history.replaceState(null, '', window.location.pathname); } catch (e) {}
+      if (sharedTitle || sharedText || sharedUrl) {
+        createNewNote();
+        const note = notes.find(n => n.id === currentNoteId);
+        if (!note) return;
+        note.title = sharedTitle.slice(0, 140);
+        const parts = [];
+        if (sharedText) parts.push('<p>' + escapeHtml(sharedText).replace(/\n/g, '<br>') + '</p>');
+        if (/^https:\/\//i.test(sharedUrl)) {
+          parts.push('<p><a href="' + escapeAttr(sharedUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(sharedUrl) + '</a></p>');
+        } else if (sharedUrl) {
+          parts.push('<p>' + escapeHtml(sharedUrl) + '</p>');
+        }
+        note.content = parts.join('');
+        note.updatedAt = new Date().toISOString();
+        persistNote(note);
+        loadNote(note.id);
+        updateCounts();
+        return;
+      }
+      if (action === 'nova-nota') { createNewNote(); return; }
+      if (action === 'lembretes') { setFilter('reminders', 'Lembretes'); return; }
+      if (action === 'buscar') {
+        document.body.classList.remove('mobile-editing');
+        const input = document.getElementById('search-input');
+        if (input) input.focus();
+      }
+    }
+
     async function finishUnlock() {
       localStorage.removeItem('aponta_pin_attempts');
       document.getElementById('pin-input').value = '';
@@ -5800,6 +5843,7 @@ body.theme-100 {
       appUnlocked = true;
       updateLockReminderMask();
       startApp();
+      handleEntryParams();
       checkReminders();
       updateSecurityStatusUI();
       resetInactivityTimer();
