@@ -3348,6 +3348,91 @@ body.theme-100 {
     .calendar-day{min-height:74px;border:1px solid var(--border);border-radius:10px;padding:6px;background:var(--bg-surface);color:var(--text-main);font-size:12px}
     .calendar-day button{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--primary-text);cursor:pointer;padding:2px 0;font-size:11px}
     @media(max-width:700px){.calendar-grid{grid-template-columns:repeat(2,1fr)}body.list-grid .notes-list{grid-template-columns:1fr}.extra-grid{grid-template-columns:1fr}}
+
+    /* === Organização visual v24: menos botões à vista, tudo alcançável === */
+    .sidebar{overflow:hidden;padding:14px 12px 10px;gap:10px}
+    .sidebar-scroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px}
+    .sidebar-bottom{flex:none;border-top:1px solid rgba(255,255,255,.10);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+    .group-title{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--sidebar-muted,var(--sidebar-text));opacity:.75;margin:6px 4px 2px}
+    .quick-filters{display:flex;flex-direction:column;gap:2px}
+    .nav-item{padding:8px 10px;border-radius:10px}
+    .count-pill[data-zero="1"]{display:none}
+    details.more-tools{border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:6px}
+    details.more-tools>summary{cursor:pointer;list-style:none;padding:8px 10px;font-weight:700;color:var(--sidebar-text);border-radius:8px}
+    details.more-tools>summary::-webkit-details-marker{display:none}
+    details.more-tools>summary::after{content:" ▾";opacity:.7}
+    details.more-tools[open]>summary::after{content:" ▴"}
+    .more-tools-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+    .more-tools-grid .btn{padding:8px 8px;font-size:12px}
+    .more-tools-grid .full-span{grid-column:span 2}
+    .account-card{margin:0}
+    .sidebar-bottom .lock-row{display:grid;grid-template-columns:1fr;gap:6px}
+    .toolbar{flex-wrap:nowrap;overflow:hidden;max-width:100%;box-sizing:border-box;padding:8px 14px;gap:4px}
+    .toolbar .tool-btn{white-space:nowrap;flex:none}
+    .toolbar-right{margin-left:auto;display:flex;align-items:center;gap:4px;flex:none}
+    .sync-pill{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .menu-wrap{position:relative;flex:none}
+    .dropdown{position:absolute;top:calc(100% + 6px);left:0;z-index:80;min-width:220px;max-height:min(70vh,520px);overflow-y:auto;background:var(--bg-surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 18px 44px rgba(0,0,0,.28);padding:6px;display:none}
+    .dropdown.open{display:block}
+    .dropdown.right{left:auto;right:0}
+    .dropdown .tool-btn,.dropdown .btn{display:flex;width:100%;justify-content:flex-start;text-align:left;border:0;background:transparent;color:var(--text-main);padding:9px 11px;border-radius:9px;font-size:13px}
+    .dropdown .tool-btn:hover,.dropdown .btn:hover{background:color-mix(in srgb,var(--primary) 14%,var(--bg-surface))}
+    .dropdown .menu-sep{height:1px;background:var(--border);margin:5px 4px}
+    .dropdown .menu-label{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--text-secondary);padding:7px 11px 3px}
+    .note-card{padding:11px 12px;margin-bottom:8px}
+    .meta-bar{flex-wrap:wrap;row-gap:8px}
+    .meta-bar .meta-select,.meta-bar .meta-tags-input{min-width:0}
+    .meta-tags-input{flex:1 1 160px}
+    #note-title{max-width:100%;box-sizing:border-box}
+    .editor-container{overflow-x:hidden}
+    .editor-panel{min-width:0;flex:1}
+    .notes-panel{flex:none}
+    .panel-top{padding-bottom:8px}
+    .panel-sub-actions{display:flex;gap:6px;flex-wrap:wrap}
+    @media (max-width:900px){
+      .sidebar{max-height:none}
+      .sidebar-scroll{overflow:visible}
+      .quick-filters{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+      .quick-filters .nav-item{flex:none}
+      .group-title{display:none}
+      .notes-panel{flex:1;min-height:0}
+      .toolbar{overflow-x:auto;scrollbar-width:none}
+      .toolbar::-webkit-scrollbar{display:none}
+      .dropdown{position:fixed;left:10px;right:10px;top:auto;min-width:0}
+      .sync-pill{display:none}
+      .meta-bar>*{flex:1 1 42%}
+      .meta-bar span{flex:0 0 auto}
+    }
+
+    @media (max-width:1400px){ .sync-pill{display:none} }
+    .toolbar .tool-btn{padding:7px 9px}
+    @media (max-width:900px){
+      .sidebar{padding:10px 12px;gap:6px}
+      .sidebar-scroll{gap:4px}
+      .section-header{margin-top:2px}
+      .nav-list{flex-direction:row;overflow-x:auto;display:flex;gap:6px;padding-bottom:4px}
+      .nav-list li{flex:none}
+      .tags-cloud{flex-direction:row;overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}
+      .account-card{padding:8px 10px}
+      .account-email{display:none}
+      .sidebar-bottom{gap:6px;padding-top:6px}
+    }
+
+    @media (max-width:900px){
+      body.mobile-editing .sidebar{display:none}
+      .sidebar-bottom{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+      .sidebar-bottom .account-card{grid-column:span 2}
+      .account-row{display:none}
+      .account-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+      details.more-tools{padding:2px}
+      .lock-row .btn{width:100%;height:100%}
+    }
+
+    .meta-details{margin:4px 0 8px}
+    .meta-details>summary{cursor:pointer;color:var(--text-secondary);font-size:13px;font-weight:700;padding:6px 2px;list-style:none}
+    .meta-details>summary::-webkit-details-marker{display:none}
+    .meta-details>summary::after{content:" ▾"}
+    .meta-details[open]>summary::after{content:" ▴"}
   </style>
 </head>
 <body>
@@ -3424,6 +3509,8 @@ body.theme-100 {
       </button>
     </div>
 
+    <div class="sidebar-scroll">
+    <div class="group-title">Principais</div>
     <div class="quick-filters">
       <div class="nav-item active" id="filter-all" onclick="setFilter('all', 'Todas as Notas')">
         <span class="nav-left">🗂️ Todas as Notas</span>
@@ -3449,6 +3536,7 @@ body.theme-100 {
       </div>
     </div>
 
+    <div class="group-title">Organizar</div>
     <div class="section-header">
       <span>Meus Cadernos</span>
       <span style="display:flex; gap:4px;">
@@ -3464,6 +3552,8 @@ body.theme-100 {
     </div>
     <div class="tags-cloud" id="tags-cloud" style="display:none;"></div>
 
+    </div>
+    <div class="sidebar-bottom">
     <div class="account-card" id="account-card" aria-label="Conta Google e sincronização">
       <div class="account-row">
         <div class="account-avatar" id="account-avatar"><span id="account-initial">G</span></div>
@@ -3479,12 +3569,14 @@ body.theme-100 {
       </div>
     </div>
 
-    <div class="sidebar-footer">
+    <details class="more-tools" id="more-tools">
+      <summary>🧰 Mais ferramentas</summary>
+      <div class="more-tools-grid">
       <button class="btn btn-ghost" onclick="openModal('cloud-modal')" title="Configurar a sincronização no Google">☁️ Nuvem</button>
       <button class="btn btn-ghost" onclick="openModal('drive-modal')" title="Google Drive para anexos grandes e backup">📁 Drive</button>
       <button class="btn btn-ghost" onclick="openModal('security-modal')" title="PIN, Biometria e Inatividade">🔐 Cofre</button>
       <button class="btn btn-ghost" onclick="exportBackup()" title="Baixar backup JSON">💾 Backup</button>
-      <button class="btn btn-ghost full-span" onclick="lockNow()" title="Bloquear agora">🔒 Bloquear agora</button>
+      
       <button class="btn btn-ghost full-span" onclick="document.getElementById('import-file').click()" title="Restaurar backup JSON">📥 Importar Backup</button>
       <input type="file" id="import-file" accept=".json" style="display:none;" onchange="importBackup(event)">
       <button class="btn btn-ghost full-span" onclick="openExtraTools()" title="Kanban, calendário, grafo, revisão e mais">🧰 Mais ferramentas</button>
@@ -3492,6 +3584,9 @@ body.theme-100 {
       <button class="btn btn-ghost full-span" onclick="document.getElementById('import-extra-files').click()" title="Importar Evernote, WhatsApp ou Google Keep">📥 Importar ENEX/WhatsApp/Keep</button>
       <input type="file" id="import-extra-files" accept=".enex,.txt,.json,.html" multiple style="display:none;" onchange="importExtraFiles(event)">
       <input type="file" id="import-text-files" accept=".txt,.md,text/plain,text/markdown" multiple style="display:none;" onchange="importTextFiles(event)">
+      </div>
+    </details>
+    <div class="lock-row"><button class="btn btn-ghost full-span" onclick="lockNow()" title="Bloquear agora">🔒 Bloquear agora</button></div>
     </div>
   </aside>
 
@@ -3529,65 +3624,21 @@ body.theme-100 {
     <div class="drop-hint-banner">📥 Solte os arquivos aqui para anexar à nota (até 100 KB na nota; maior vai para o Google Drive)</div>
     <div class="toolbar">
       <button class="tool-btn mobile-back-btn" onclick="document.body.classList.remove('mobile-editing')" title="Voltar para a lista de notas">← Notas</button>
-      <button class="tool-btn" id="focus-mode-btn" onclick="toggleFocusMode()" title="Modo Foco (Ctrl+Shift+E)">⛶ Foco</button>
-      <div class="tool-divider"></div>
+      <button class="tool-btn" id="focus-mode-btn" onclick="toggleFocusMode()" title="Modo Foco (Ctrl+Shift+E)">⛶</button>
       <button class="tool-btn" onclick="execCmd('formatBlock', 'h2')" title="Título de seção"><b>H1</b></button>
       <button class="tool-btn" onclick="execCmd('formatBlock', 'h3')" title="Subtítulo"><b>H2</b></button>
       <button class="tool-btn" onclick="execCmd('bold')" title="Negrito"><b>B</b></button>
       <button class="tool-btn" onclick="execCmd('italic')" title="Itálico"><i>I</i></button>
       <button class="tool-btn" onclick="execCmd('underline')" title="Sublinhado"><u>U</u></button>
-      <button class="tool-btn" onclick="execCmd('strikeThrough')" title="Riscado"><s>S</s></button>
-      <button class="tool-btn" onclick="highlightSelection()" title="Marcar texto">🖍️ Marca</button>
-      <button class="tool-btn" onclick="execCmd('removeFormat')" title="Limpar formatação">🧹 Limpar</button>
-      <div class="tool-divider"></div>
-      <button class="tool-btn" onclick="execCmd('insertUnorderedList')" title="Lista">• Lista</button>
-      <button class="tool-btn" onclick="execCmd('insertOrderedList')" title="Lista numerada">1. Lista</button>
-      <button class="tool-btn" onclick="insertTodo()" title="Checklist">☑ Tarefa</button>
-      <button class="tool-btn" onclick="execCmd('formatBlock', 'blockquote')" title="Citação">❝ Citar</button>
-      <button class="tool-btn" onclick="insertHorizontalRule()" title="Inserir linha divisória">— Linha</button>
-      <button class="tool-btn" onclick="insertTextLink()" title="Inserir link no texto">🌐 Link</button>
-      <button class="tool-btn" onclick="insertDateTime()" title="Inserir data e hora atual">🕒 Data/Hora</button>
-      <button class="tool-btn" onclick="insertTableBlock()" title="Inserir tabela">▦ Tabela</button>
-      <button class="tool-btn" onclick="insertCalloutBlock()" title="Inserir destaque">💡 Destaque</button>
-      <button class="tool-btn" onclick="insertCodeBlock()" title="Inserir bloco de código">&lt;/&gt; Código</button>
-      <button class="tool-btn" onclick="insertEmojiBlock()" title="Inserir emoji">😀 Emoji</button>
-      <button class="tool-btn" onclick="cycleAlignment()" title="Alinhar texto">↔ Alinhar</button>
-      <button class="tool-btn" onclick="openSlashBlocks()" title="Menu de blocos">/ Blocos</button>
-      <button class="tool-btn" onclick="openFindReplace()" title="Localizar e substituir nesta nota">🔍 Buscar</button>
-      <button class="tool-btn" onclick="speakCurrentNote()" title="Ouvir a nota">🔊 Ouvir</button>
-      <button class="tool-btn" onclick="dictateIntoNote()" title="Ditar por voz">🎤 Ditar</button>
-      <button class="tool-btn" onclick="toggleAudioRecording()" id="record-audio-btn" title="Gravar áudio na nota">🎙️ Gravar</button>
-      <button class="tool-btn" onclick="openDrawing()" title="Desenhar à mão">✏️ Desenhar</button>
-      <button class="tool-btn" onclick="insertExpandableBlock()" title="Bloco expansível">▸ Expandir</button>
-      <button class="tool-btn" onclick="cycleTextColor()" title="Cor do texto">🎨 Cor texto</button>
-      <button class="tool-btn" onclick="execCmd('subscript');saveCurrentNote()" title="Subscrito">x₂</button>
-      <button class="tool-btn" onclick="execCmd('superscript');saveCurrentNote()" title="Sobrescrito">x²</button>
-      <div class="tool-divider"></div>
+      <button class="tool-btn" onclick="execCmd('insertUnorderedList')" title="Lista">•</button>
+      <button class="tool-btn" onclick="execCmd('insertOrderedList')" title="Lista numerada">1.</button>
+      <button class="tool-btn" onclick="insertTodo()" title="Checklist / tarefa">☑</button>
       <button class="tool-btn tool-btn-drive" onclick="triggerDriveUpload()" title="Anexar arquivo: até 100 KB fica na nota; maior vai para o seu Google Drive">📎 Anexar</button>
-      <button class="tool-btn" onclick="openModal('link-media-modal')" title="Vincular arquivo já existente no Google Drive ou URL">🔗 Link Mídia/Drive</button>
+      <div class="menu-wrap"><button class="tool-btn" type="button" onclick="toggleDropdown(event,this)" title="Inserir na nota">Inserir ▾</button><div class="dropdown"><button class="tool-btn" onclick="insertTableBlock()" title="Inserir tabela">▦ Tabela</button><button class="tool-btn" onclick="insertCalloutBlock()" title="Inserir destaque">💡 Destaque</button><button class="tool-btn" onclick="insertCodeBlock()" title="Inserir bloco de código">&lt;/&gt; Código</button><button class="tool-btn" onclick="insertEmojiBlock()" title="Inserir emoji">😀 Emoji</button><button class="tool-btn" onclick="insertHorizontalRule()" title="Inserir linha divisória">— Linha</button><button class="tool-btn" onclick="insertTextLink()" title="Inserir link no texto">🌐 Link</button><button class="tool-btn" onclick="insertDateTime()" title="Inserir data e hora atual">🕒 Data/Hora</button><button class="tool-btn" onclick="insertExpandableBlock()" title="Bloco expansível">▸ Expandir</button><button class="tool-btn" onclick="openSlashBlocks()" title="Menu de blocos">/ Blocos</button><div class="menu-sep"></div><button class="tool-btn" onclick="openModal('link-media-modal')" title="Vincular arquivo já existente no Google Drive ou URL">🔗 Link Mídia/Drive</button><button class="tool-btn" onclick="openDrawing()" title="Desenhar à mão">✏️ Desenhar</button><button class="tool-btn" onclick="toggleAudioRecording()" id="record-audio-btn" title="Gravar áudio na nota">🎙️ Gravar</button></div></div>
+      <div class="menu-wrap"><button class="tool-btn" type="button" onclick="toggleDropdown(event,this)" title="Mais formatação">Mais ▾</button><div class="dropdown"><button class="tool-btn" onclick="execCmd('strikeThrough')" title="Riscado"><s>S</s></button><button class="tool-btn" onclick="highlightSelection()" title="Marcar texto">🖍️ Marca</button><button class="tool-btn" onclick="execCmd('removeFormat')" title="Limpar formatação">🧹 Limpar</button><button class="tool-btn" onclick="execCmd('formatBlock', 'blockquote')" title="Citação">❝ Citar</button><button class="tool-btn" onclick="cycleAlignment()" title="Alinhar texto">↔ Alinhar</button><button class="tool-btn" onclick="cycleTextColor()" title="Cor do texto">🎨 Cor texto</button><button class="tool-btn" onclick="execCmd('subscript');saveCurrentNote()" title="Subscrito">x₂</button><button class="tool-btn" onclick="execCmd('superscript');saveCurrentNote()" title="Sobrescrito">x²</button><div class="menu-sep"></div><button class="tool-btn" onclick="openFindReplace()" title="Localizar e substituir nesta nota">🔍 Buscar</button><button class="tool-btn" onclick="speakCurrentNote()" title="Ouvir a nota">🔊 Ouvir</button><button class="tool-btn" onclick="dictateIntoNote()" title="Ditar por voz">🎤 Ditar</button></div></div>
       <input type="file" id="drive-file-input" style="display:none;" multiple onchange="handleDriveFileSelect(event)">
-
-      <div class="toolbar-right">
-        <button class="tool-btn" id="quick-lock-btn" onclick="lockNow('Bloqueado manualmente. Digite seu PIN para voltar.')" title="Bloquear agora">🔒 Bloquear</button>
-        <button class="tool-btn" onclick="forceSyncNow()" title="Sincronizar agora com a nuvem">🔄 Sincronizar</button>
-        <span class="sync-pill" id="sync-status">● Google não conectado</span>
-        <button class="tool-btn" onclick="openNoteOutline()" title="Índice dos títulos desta nota">📑 Índice</button>
-        <button class="tool-btn" id="note-connections-btn" onclick="openNoteConnections()" title="Ligações [[Título]] e notas que apontam para esta">🔗 Ligações</button>
-        <button class="tool-btn" id="note-links-audit-btn" onclick="openNoteLinksAudit()" title="Conferir links repetidos, inseguros ou malformados">🩺 Links</button>
-        <button class="tool-btn" id="note-protect-btn" onclick="toggleCurrentNoteProtection()" title="Pedir PIN ou biometria de novo para abrir esta nota">🔐 Proteger nota</button>
-        <button class="tool-btn" onclick="reorderChecklist()" title="Mover tarefas concluídas para o fim">☑ Organizar tarefas</button>
-        <button class="tool-btn" onclick="splitCurrentNote()" title="Dividir esta nota em notas novas pelos títulos H1/H2">✂️ Dividir</button>
-        <button class="tool-btn" onclick="openNoteHistory()" title="Versões anteriores desta nota neste aparelho">🕘 Histórico</button>
-        <button class="tool-btn" id="reminder-btn" onclick="openReminderModal()" title="Lembrete desta nota">⏰ Lembrete</button>
-        <button class="tool-btn" onclick="copyPlainTextNote()" title="Copiar texto limpo da nota">📄 Copiar Texto</button>
-        <button class="tool-btn" onclick="duplicateCurrentNote()" title="Duplicar esta nota">📋 Duplicar</button>
-        <button class="tool-btn" onclick="exportCurrentNoteMarkdown()" title="Baixar nota como Markdown (.md)">⬇️ .MD</button>
-        <button class="tool-btn" onclick="exportCurrentNoteHtml()" title="Baixar nota como página HTML que abre offline">🌐 HTML</button>
-        <button class="tool-btn" onclick="openPresentation()" title="Apresentar a nota por seções (títulos H1/H2)">🖥️ Apresentar</button>
-        <button class="tool-btn" onclick="openPomodoro()" title="Temporizador de foco ligado a esta nota">🍅 Foco 25</button>
-        <button class="tool-btn" onclick="window.print()" title="Imprimir ou Salvar como PDF">🖨️ PDF</button>
-        <button class="btn" id="restore-note-btn" style="display:none;" onclick="restoreCurrentNote()" title="Restaurar nota da lixeira">♻️ Restaurar</button>
-        <button class="btn btn-danger-soft" id="delete-note-btn" onclick="deleteCurrentNote()" title="Mover para lixeira">🗑️ Lixeira</button>
+      <div class="toolbar-right"><span class="sync-pill" id="sync-status">● Google não conectado</span>
+        <div class="menu-wrap"><button class="tool-btn" type="button" onclick="toggleDropdown(event,this)" title="Ações da nota">⋯ Nota</button><div class="dropdown right"><div class="menu-label">Nota</div><button class="tool-btn" id="reminder-btn" onclick="openReminderModal()" title="Lembrete desta nota">⏰ Lembrete</button><button class="tool-btn" id="note-protect-btn" onclick="toggleCurrentNoteProtection()" title="Pedir PIN ou biometria de novo para abrir esta nota">🔐 Proteger nota</button><button class="tool-btn" onclick="duplicateCurrentNote()" title="Duplicar esta nota">📋 Duplicar</button><button class="tool-btn" onclick="copyPlainTextNote()" title="Copiar texto limpo da nota">📄 Copiar Texto</button><button class="tool-btn" onclick="splitCurrentNote()" title="Dividir esta nota em notas novas pelos títulos H1/H2">✂️ Dividir</button><button class="tool-btn" onclick="reorderChecklist()" title="Mover tarefas concluídas para o fim">☑ Organizar tarefas</button><div class="menu-sep"></div><div class="menu-label">Ver</div><button class="tool-btn" onclick="openNoteOutline()" title="Índice dos títulos desta nota">📑 Índice</button><button class="tool-btn" id="note-connections-btn" onclick="openNoteConnections()" title="Ligações [[Título]] e notas que apontam para esta">🔗 Ligações</button><button class="tool-btn" id="note-links-audit-btn" onclick="openNoteLinksAudit()" title="Conferir links repetidos, inseguros ou malformados">🩺 Links</button><button class="tool-btn" onclick="openNoteHistory()" title="Versões anteriores desta nota neste aparelho">🕘 Histórico</button><button class="tool-btn" onclick="openPresentation()" title="Apresentar a nota por seções (títulos H1/H2)">🖥️ Apresentar</button><button class="tool-btn" onclick="openPomodoro()" title="Temporizador de foco ligado a esta nota">🍅 Foco 25</button><div class="menu-sep"></div><div class="menu-label">Exportar</div><button class="tool-btn" onclick="exportCurrentNoteMarkdown()" title="Baixar nota como Markdown (.md)">⬇️ .MD</button><button class="tool-btn" onclick="exportCurrentNoteHtml()" title="Baixar nota como página HTML que abre offline">🌐 HTML</button><button class="tool-btn" onclick="window.print()" title="Imprimir ou Salvar como PDF">🖨️ PDF</button><div class="menu-sep"></div><button class="tool-btn" onclick="forceSyncNow()" title="Sincronizar agora com a nuvem">🔄 Sincronizar</button><button class="tool-btn" id="quick-lock-btn" onclick="lockNow('Bloqueado manualmente. Digite seu PIN para voltar.')" title="Bloquear agora">🔒 Bloquear</button><div class="menu-sep"></div><button class="btn" id="restore-note-btn" style="display:none;" onclick="restoreCurrentNote()" title="Restaurar nota da lixeira">♻️ Restaurar</button><button class="btn btn-danger-soft" id="delete-note-btn" onclick="deleteCurrentNote()" title="Mover para lixeira">🗑️ Lixeira</button></div></div>
       </div>
     </div>
 
@@ -3611,7 +3662,7 @@ body.theme-100 {
 
         <span id="note-date" style="margin-left:auto;"></span>
       </div>
-      <div class="meta-bar" aria-label="Prioridade, status e prazo">
+      <details class="meta-details"><summary>Detalhes da nota — prioridade, prazo, cor e meta</summary><div class="meta-bar" aria-label="Prioridade, status e prazo">
         <span>Prioridade:</span><select class="meta-select" id="note-priority" onchange="saveCurrentNote()"><option value="">Normal</option><option value="baixa">Baixa</option><option value="media">Média</option><option value="alta">Alta</option></select>
         <span>Status:</span><select class="meta-select" id="note-status" onchange="saveCurrentNote()"><option value="todo">A fazer</option><option value="doing">Fazendo</option><option value="done">Concluída</option></select>
         <span>Vencimento:</span><input type="date" class="meta-select" id="note-due" onchange="saveCurrentNote()">
@@ -3620,7 +3671,7 @@ body.theme-100 {
         <span>Cor:</span><input type="color" id="note-color" value="#1e7e4e" onchange="markNoteColorTouched()" title="Cor de fundo da nota" style="width:42px;height:36px;border:0;background:transparent;">
         <button class="btn btn-light" style="padding:6px 10px;" onclick="clearNoteColor()">Sem cor</button>
         <span>Meta palavras:</span><input type="number" class="meta-select" id="note-word-goal" min="0" step="50" style="width:90px;" onchange="saveCurrentNote()">
-      </div>
+      </div></details>
 
       <!-- Leitor Integrado de Áudio, Vídeo, PDFs e Imagens -->
       <div class="media-viewer-box" id="media-viewer-box">
@@ -4145,7 +4196,7 @@ body.theme-100 {
           <span class="nav-left">📓 ${escapeHtml(nb)}</span>
           <span class="nav-right">
             ${actionsHtml}
-            <span class="count-pill">${count}</span>
+            <span class="count-pill" data-zero="${count===0?1:0}">${count}</span>
           </span>
         `;
         listEl.appendChild(li);
@@ -4924,6 +4975,38 @@ body.theme-100 {
       endCardPointerDrag(false);
     }
 
+
+    function toggleDropdown(event, btn) {
+      event.stopPropagation();
+      const dd = btn.parentElement.querySelector('.dropdown');
+      const wasOpen = dd.classList.contains('open');
+      document.querySelectorAll('.dropdown.open').forEach(d => d.classList.remove('open'));
+      if (!wasOpen) {
+        dd.classList.add('open');
+        dd.style.left = ''; dd.style.right = ''; dd.style.top = ''; dd.style.position = '';
+        const br = btn.getBoundingClientRect();
+        if (window.innerWidth <= 900) {
+          dd.style.top = Math.min(br.bottom + 6, window.innerHeight - 80) + 'px';
+        } else {
+          const r = dd.getBoundingClientRect();
+          if (r.right > window.innerWidth - 8) {
+            dd.style.left = 'auto';
+            dd.style.right = Math.max(8, window.innerWidth - br.right) + 'px';
+            dd.style.position = 'fixed';
+            dd.style.top = (br.bottom + 6) + 'px';
+          }
+          if (r.left < 8) { dd.style.left = '8px'; dd.style.position='fixed'; dd.style.top=(br.bottom+6)+'px'; }
+        }
+      }
+    }
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.menu-wrap')) document.querySelectorAll('.dropdown.open').forEach(d => d.classList.remove('open'));
+      else if (e.target.closest('.dropdown button')) document.querySelectorAll('.dropdown.open').forEach(d => d.classList.remove('open'));
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') document.querySelectorAll('.dropdown.open').forEach(d => d.classList.remove('open'));
+    });
+
     function updateCounts() {
       const activeNotes = notes.filter(n => !n.trashed && !n.archived);
       document.getElementById('count-all').textContent = activeNotes.length;
@@ -4934,6 +5017,7 @@ body.theme-100 {
       document.getElementById('count-trash').textContent = notes.filter(n => n.trashed).length;
       const reminderCountEl = document.getElementById('count-reminders');
       if (reminderCountEl) reminderCountEl.textContent = activeNotes.filter(n => activeReminder(n)).length;
+      document.querySelectorAll('.count-pill').forEach(el => { el.dataset.zero = (el.textContent.trim() === '0') ? '1' : '0'; });
     }
 
     function updateStats(htmlContent) {
