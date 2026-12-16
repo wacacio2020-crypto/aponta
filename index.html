@@ -3351,7 +3351,15 @@ body.theme-100 {
 
     /* === Organização visual v24: menos botões à vista, tudo alcançável === */
     .sidebar{overflow:hidden;padding:14px 12px 10px;gap:10px}
-    .sidebar-scroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px}
+    .sidebar-scroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px;padding-bottom:14px;scroll-padding-bottom:14px}
+    /* Correção v25: nada dentro da área que rola pode encolher. Sem isto, a lista de
+       cadernos e as etiquetas (que têm rolagem própria) eram espremidas quando a
+       lateral ficava curta, e os botões apareciam cortados atrás do pé fixo. */
+    .sidebar-scroll>*{flex:none}
+    @media (min-width:901px){
+      .sidebar-scroll .nav-list{max-height:none;min-height:0;overflow:visible}
+      .sidebar-scroll .tags-cloud{max-height:none;overflow:visible}
+    }
     .sidebar-bottom{flex:none;border-top:1px solid rgba(255,255,255,.10);padding-top:10px;display:flex;flex-direction:column;gap:8px}
     .group-title{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--sidebar-muted,var(--sidebar-text));opacity:.75;margin:6px 4px 2px}
     .quick-filters{display:flex;flex-direction:column;gap:2px}
@@ -3410,7 +3418,7 @@ body.theme-100 {
       .sidebar{padding:10px 12px;gap:6px}
       .sidebar-scroll{gap:4px}
       .section-header{margin-top:2px}
-      .nav-list{flex-direction:row;overflow-x:auto;display:flex;gap:6px;padding-bottom:4px}
+      .nav-list{flex-direction:row;overflow-x:auto;display:flex;gap:6px;padding-bottom:4px;min-height:0}
       .nav-list li{flex:none}
       .tags-cloud{flex-direction:row;overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}
       .account-card{padding:8px 10px}
