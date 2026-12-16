@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aponta-v20';
+const CACHE_NAME = 'aponta-v21';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
