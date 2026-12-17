@@ -955,6 +955,14 @@
       outline: none;
     }
     .modal-box input:focus, .modal-box textarea:focus, .modal-box select:focus { border-color: var(--primary); }
+
+    /* Ponte entre cadernos */
+    #ponte-panel-body { display:flex; flex-direction:column; gap:10px; max-height:70vh; overflow:auto; }
+    #ponte-panel-body .btn, #ponte-panel-body .btn-light { width:100%; justify-content:center; }
+    #ponte-panel-body .btn:disabled { opacity:.45; cursor:not-allowed; }
+    .ponte-status { font-weight:600; color:var(--text-main) !important; background:var(--accent-soft); border:1px solid var(--accent-border); border-radius:var(--radius-sm); padding:10px 12px; }
+    .ponte-steps p, .ponte-report { margin:4px 0; }
+    #ponte-toast { display:none; position:fixed; left:50%; transform:translateX(-50%); bottom:18px; z-index:3600; max-width:min(520px, calc(100vw - 32px)); background:var(--bg-surface); color:var(--text-main); border:1px solid var(--accent-border); border-left:5px solid var(--primary); border-radius:14px; box-shadow:var(--shadow-md); padding:12px 14px; font-size:13px; line-height:1.45; }
     .modal-actions {
       margin-top: 20px;
       display: flex;
@@ -3583,6 +3591,7 @@ body.theme-100 {
       <button class="btn btn-ghost" onclick="openModal('drive-modal')" title="Google Drive para anexos grandes e backup">📁 Drive</button>
       <button class="btn btn-ghost" onclick="openModal('security-modal')" title="PIN, Biometria e Inatividade">🔐 Cofre</button>
       <button class="btn btn-ghost" onclick="exportBackup()" title="Baixar backup JSON">💾 Backup</button>
+      <button class="btn btn-ghost full-span" id="btn-ponte" onclick="openPontePanel()" title="Editar uma nota num caderno e mudar nos outros">🌉 Ponte entre cadernos</button>
       
       <button class="btn btn-ghost full-span" onclick="document.getElementById('import-file').click()" title="Restaurar backup JSON">📥 Importar Backup</button>
       <input type="file" id="import-file" accept=".json" style="display:none;" onchange="importBackup(event)">
@@ -3735,6 +3744,16 @@ body.theme-100 {
       <div class="toolkit-list" id="toolkit-modal-list"></div>
       <div class="modal-actions">
         <button class="btn btn-light" onclick="closeModal('toolkit-modal')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="ponte-modal">
+    <div class="modal-box">
+      <h3>🌉 Ponte entre cadernos</h3>
+      <div id="ponte-panel-body"></div>
+      <div class="modal-actions">
+        <button class="btn btn-light" onclick="closeModal('ponte-modal')">Fechar</button>
       </div>
     </div>
   </div>
@@ -7518,11 +7537,13 @@ body.theme-100 {
       handleEntryParams();
       checkReminders();
       showPendingConflictNotice();
+      if (typeof ponteOnUnlock === 'function') ponteOnUnlock();
       updateSecurityStatusUI();
       resetInactivityTimer();
     }
     function lockNow(reason) {
       appUnlocked = false;
+      if (typeof ponteOnLock === 'function') ponteOnLock();
       protectedSessionUnlocked.clear();
       pendingProtectedAction = null;
       document.body.classList.remove('mobile-editing');
@@ -8947,6 +8968,1322 @@ body.theme-100 {
     ]);}
     (function(){const v=localStorage.getItem('aponta_list_view');if(v)document.body.classList.add(v);if(localStorage.getItem('aponta_simple'))document.body.classList.add('simple-mode');
       document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement&&document.activeElement.id==='editor-content'){const sel=getSelection();if(sel&&sel.isCollapsed){e.preventDefault();openSlashBlocks();}}});})();
+
+    /* =====================================================================
+     * Ponte entre cadernos — Fase 2: Aponta ligado à casa comum.
+     * ---------------------------------------------------------------------
+     * Desenho completo em ponte-cadernos/DESENHO.md (fora do app). Resumo:
+     * - Casa comum = projeto Firebase dedicado "ponte-cadernos" (gratuito,
+     *   sem cartão), segunda conexão ao lado da conexão normal do Aponta.
+     * - A chave da ponte nasce DESLIGADA neste aparelho. Desligada, o
+     *   Aponta se comporta exatamente como antes desta fase.
+     * - Conectar a ponte é dentro do app, depois do PIN/biometria. A tela
+     *   de bloqueio continua só com PIN/biometria, sem Google na entrada.
+     * - Editar a mesma nota em dois cadernos: a edição mais recente fica na
+     *   nota e a outra vira cópia "#conflito" — nenhum texto se perde.
+     * - Exclusão definitiva só propaga com lápide (tombstone); nota que
+     *   simplesmente não está na casa nunca apaga nada aqui.
+     * - Nota protegida (trava extra de PIN/biometria) NÃO viaja nesta fase.
+     *   Se ganhar proteção depois de viajar, a cópia aberta sai da casa
+     *   comum e dos outros cadernos.
+     * - Anexo: o código do Drive original nunca viaja (drive.file de um app
+     *   não abre no outro). A nota viaja com aviso no lugar do anexo; a
+     *   cópia do arquivo entra na fase de anexos. Anexo pequeno embutido e
+     *   link externo viajam nos dados do anexo para voltar ao Aponta.
+     * - O mapa origem<->casa fica FORA das notas (localStorage próprio),
+     *   chaveado pelo sharedId da casa.
+     * ===================================================================== */
+    const PONTE_APP = 'aponta';
+    const PONTE_CONFIG = {
+      apiKey: 'AIzaSyD3CptpYPpqsGfme8Uyf5oCChdi2oL8L_A',
+      authDomain: 'ponte-cadernos.firebaseapp.com',
+      projectId: 'ponte-cadernos',
+      storageBucket: 'ponte-cadernos.firebasestorage.app',
+      messagingSenderId: '789954540262',
+      appId: '1:789954540262:web:febdd1797cd8fd44694127'
+    };
+    const PONTE_KEY = 'aponta-ponte-v1';
+
+    function ponteStoreDefault() {
+      return {
+        enabled: false,          // chave deste aparelho; nasce desligada
+        backupAt: null,          // backup feito pelo painel da ponte
+        dryRunAt: null,          // ensaio sem gravar feito
+        dryRun: null,            // relatório do último ensaio
+        migratedAt: null,
+        lastSyncAt: null,
+        lastError: '',
+        map: {},                 // sharedId -> {localId, baseRev, baseHash, localHash, preserved, appliedReminderAt, localAttachments}
+        books: {},               // nome do caderno -> {sharedBookId, baseRev}
+        pendingDeletes: [],      // sharedIds aguardando confirmação (guarda de sumiço em massa)
+        warnings: { protegida: 0, grande: 0, anexos: 0 }
+      };
+    }
+    let ponteStore = (() => {
+      try {
+        const raw = JSON.parse(localStorage.getItem(PONTE_KEY) || 'null');
+        if (raw && typeof raw === 'object') return Object.assign(ponteStoreDefault(), raw);
+      } catch (e) {}
+      return ponteStoreDefault();
+    })();
+    function ponteSaveStore() {
+      try { localStorage.setItem(PONTE_KEY, JSON.stringify(ponteStore)); }
+      catch (e) { console.error('Ponte: não consegui guardar o mapa da ponte:', e); }
+    }
+    const ponteState = {
+      backend: null,
+      user: null,              // {uid, email, name, photo} na casa comum
+      configEnabled: true,     // interruptor geral da casa (ponteConfig/main)
+      unsubscribers: [],
+      listening: false,
+      syncing: false,
+      syncQueued: false,
+      applying: false,         // aplicando o que veio da casa (não ecoar)
+      pullPending: false,
+      warnedMassDelete: false,
+      lastCounts: null
+    };
+    function ponteNowIso() { return new Date().toISOString(); }
+    function ponteFmtDateTime(iso) {
+      const d = new Date(iso);
+      return Number.isFinite(d.getTime())
+        ? d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+        : '';
+    }
+    function ponteToast(msg) {
+      let el = document.getElementById('ponte-toast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'ponte-toast';
+        el.setAttribute('role', 'status');
+        document.body.appendChild(el);
+      }
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._ponteTimer);
+      el._ponteTimer = setTimeout(() => { el.style.display = 'none'; }, 6500);
+    }
+
+    /* ---------------- hash do conteúdo (impressão digital) ----------------
+     * Idêntico ao do Caderno Verde, para a mesma nota ter a mesma
+     * impressão nos dois cadernos (adoção sem duplicar depende disso):
+     * - contentText NÃO entra: é texto derivado e cada caderno deriva do
+     *   seu jeito; se entrasse, os cadernos ficariam se empurrando.
+     * - entra o bookId (estável), não o nome da pasta. */
+    async function ponteHash(texto) {
+      const data = new TextEncoder().encode(String(texto));
+      if (crypto && crypto.subtle) {
+        const digest = await crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      }
+      let out = '';
+      let h1 = 0x811c9dc5, h2 = 0x01000193;
+      for (let round = 0; round < 8; round++) {
+        for (let i = 0; i < data.length; i++) {
+          h1 = Math.imul(h1 ^ data[i], 0x01000193) >>> 0;
+          h2 = Math.imul(h2 ^ (data[i] + round), 0x85ebca6b) >>> 0;
+        }
+        out += (h1 ^ h2).toString(16).padStart(8, '0');
+      }
+      return out.slice(0, 64);
+    }
+    async function ponteContentHash(draft) {
+      const base = {
+        title: draft.title || '',
+        contentHtml: draft.contentHtml || '',
+        bookId: draft.bookId || null,
+        tags: [...(draft.tags || [])].sort(),
+        favorite: !!draft.favorite,
+        pinned: !!draft.pinned,
+        archived: !!draft.archived,
+        trashed: !!draft.trashed,
+        priority: draft.priority || null,
+        status: draft.status || null,
+        dueDate: draft.dueDate || null,
+        reminderAt: draft.reminderAt || null,
+        order: draft.order == null ? null : draft.order,
+        attachments: (draft.attachments || []).map((a) => a.ponteDriveId || a.nome || '')
+      };
+      return ponteHash(JSON.stringify(base));
+    }
+    function ponteSlug(nome) {
+      return String(nome || 'geral').normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'geral';
+    }
+    function ponteCleanDoc(doc) {
+      const out = {};
+      Object.keys(doc || {}).forEach((k) => { if (doc[k] !== undefined) out[k] = doc[k]; });
+      return out;
+    }
+
+    /* ---------------- anexos nesta fase ----------------
+     * O código do Drive original nunca viaja. No lugar de cada anexo vai
+     * um aviso no texto da nota comum; o mapa local guarda os anexos
+     * locais para recolocar quando a nota voltar editada de outro
+     * caderno. Anexo embutido pequeno e link externo levam os dados no
+     * próprio registro do anexo, para voltarem ao Aponta. */
+    function ponteAttachmentMeta(att) {
+      const meta = {
+        nome: String(att.name || 'anexo').slice(0, 200),
+        tipo: att.mimeType || 'arquivo',
+        tamanho: typeof att.sizeBytes === 'number' ? att.sizeBytes : null,
+        ponteDriveId: null,
+        origem: PONTE_APP,
+        fonte: att.source || (att.driveFileId ? 'gdrive' : 'url')
+      };
+      if (meta.fonte === 'inline' && typeof att.url === 'string' && att.url.startsWith('data:') && att.url.length <= 220000) {
+        meta.dados = att.url;
+      }
+      if (meta.fonte === 'url' && typeof att.url === 'string' && /^https:\/\//i.test(att.url)) {
+        meta.url = att.url.slice(0, 2000);
+      }
+      return meta;
+    }
+    function ponteDraftAttachments(note, entry) {
+      const local = Array.isArray(note.attachments) ? note.attachments : [];
+      const placeholders = [];
+      let metas;
+      if (local.length) {
+        metas = local.slice(0, 20).map(ponteAttachmentMeta);
+      } else if (entry && entry.preserved && Array.isArray(entry.preserved.attachments) &&
+                 String(note.content || '').includes('data-ponte-anexo')) {
+        // Nota que veio de outro caderno com aviso de anexo: devolve os
+        // dados do anexo como estavam, para não apagar o registro.
+        metas = entry.preserved.attachments.slice(0, 20);
+      } else {
+        metas = [];
+      }
+      metas.forEach((meta, i) => {
+        const key = ponteSlug(meta.nome) + '-' + i;
+        const onde = meta.fonte === 'gdrive'
+          ? 'ficou no Aponta (a cópia pela ponte chega na fase de anexos)'
+          : 'está guardado no Aponta e volta quando a nota voltar para lá';
+        placeholders.push('<p data-ponte-anexo="' + key + '">📎 Anexo "' +
+          escapeHtml(meta.nome) + '" ' + onde + '.</p>');
+      });
+      return { metas, placeholders };
+    }
+    function ponteStripPlaceholders(html) {
+      if (!html || !String(html).includes('data-ponte-anexo')) return html || '';
+      const div = document.createElement('div');
+      div.innerHTML = html || '';
+      div.querySelectorAll('[data-ponte-anexo]').forEach((el) => el.remove());
+      return div.innerHTML;
+    }
+    function ponteAttachmentsFromCommon(doc, entry) {
+      if (entry && Array.isArray(entry.localAttachments) && entry.localAttachments.length) {
+        return JSON.parse(JSON.stringify(entry.localAttachments));
+      }
+      const out = [];
+      (Array.isArray(doc.attachments) ? doc.attachments : []).forEach((meta, i) => {
+        if (meta.fonte === 'inline' && typeof meta.dados === 'string' && meta.dados.startsWith('data:')) {
+          out.push({
+            id: 'ponte-inline-' + i + '-' + ponteSlug(meta.nome),
+            driveFileId: null, name: meta.nome || 'anexo',
+            mimeType: meta.tipo || 'application/octet-stream',
+            size: typeof meta.tamanho === 'number' ? formatBytes(meta.tamanho) : '',
+            sizeBytes: typeof meta.tamanho === 'number' ? meta.tamanho : undefined,
+            url: meta.dados, source: 'inline'
+          });
+        } else if (meta.fonte === 'url' && typeof meta.url === 'string' && /^https:\/\//i.test(meta.url)) {
+          out.push({
+            id: 'ponte-url-' + i + '-' + ponteSlug(meta.nome),
+            driveFileId: null, name: meta.nome || 'Mídia vinculada',
+            mimeType: meta.tipo || guessMimeFromName(meta.nome || ''),
+            size: 'Link externo', url: meta.url, source: 'url'
+          });
+        }
+        // Anexo do Drive de outro caderno: fica só o aviso no texto,
+        // sem inventar um anexo que não abre aqui.
+      });
+      return out;
+    }
+
+    /* ---------------- tradução Aponta -> formato comum ---------------- */
+    function ponteNoteSkipReason(n) {
+      if (isNoteProtected(n)) return 'protegida';
+      if ((n.content || '').length > 900000) return 'grande';
+      return null;
+    }
+    async function ponteSharedBookIdForName(name) {
+      const entry = ponteStore.books[name];
+      if (entry && entry.sharedBookId) return entry.sharedBookId;
+      const hash = await ponteHash(ponteSlug(name));
+      return 'livro-' + hash.slice(0, 16);
+    }
+    function ponteEntryForNote(note) {
+      const entries = Object.keys(ponteStore.map)
+        .map((sharedId) => Object.assign({ sharedId }, ponteStore.map[sharedId]))
+        .filter((e) => String(e.localId) === String(note.id));
+      if (entries.length <= 1) return entries[0] || null;
+      // Id local repetido (ids fracos do Aponta): desempata pelo sharedId
+      // determinístico com sufixo, calculado na montagem do rascunho.
+      return entries;
+    }
+    async function ponteBuildDraft(note) {
+      let entry = ponteEntryForNote(note);
+      const sameIdCount = notes.filter((n) => String(n.id) === String(note.id)).length;
+      let sharedId;
+      if (Array.isArray(entry)) {
+        sharedId = null; // resolve abaixo, depois do hash do conteúdo
+      } else if (entry) {
+        sharedId = entry.sharedId;
+      } else if (sameIdCount > 1) {
+        sharedId = null;
+      } else {
+        sharedId = PONTE_APP + ':' + note.id;
+      }
+      const preserved = (!Array.isArray(entry) && entry && entry.preserved) || {};
+      const bookName = String(note.notebook || 'Pessoal').slice(0, 120);
+      const { metas, placeholders } = ponteDraftAttachments(note, Array.isArray(entry) ? null : entry);
+      const baseHtml = ponteStripPlaceholders(note.content || '');
+      const contentHtml = placeholders.length
+        ? baseHtml + placeholders.join('')
+        : (note.content || '');
+      // Lembrete: a data viaja, mas só o caderno de origem apita. Se o
+      // lembrete veio de outro caderno e aqui ninguém mexeu, ele volta
+      // como estava (preservado), sem apitar aqui.
+      const localReminder = activeReminder(note);
+      let reminderAt = localReminder ? localReminder.at : null;
+      let reminderOriginApp = reminderAt ? PONTE_APP : null;
+      const singleEntry = Array.isArray(entry) ? null : entry;
+      if (preserved.reminderOriginApp && preserved.reminderOriginApp !== PONTE_APP &&
+          singleEntry && reminderAt === (singleEntry.appliedReminderAt || null)) {
+        reminderAt = preserved.reminderAt || null;
+        reminderOriginApp = preserved.reminderOriginApp;
+      }
+      const draft = {
+        sharedId: sharedId || PONTE_APP + ':' + note.id,
+        schemaVersion: 1,
+        title: String(note.title || '').slice(0, 500),
+        contentHtml: contentHtml,
+        contentText: plainText(contentHtml).slice(0, 300000),
+        bookId: await ponteSharedBookIdForName(bookName),
+        bookName: bookName,
+        tags: extractNoteTags(note).map((t) => t.replace(/^#/, '')).slice(0, 50),
+        favorite: !!note.starred,
+        pinned: !!note.pinned,
+        archived: !!note.archived,
+        trashed: !!note.trashed,
+        trashedAt: note.trashed ? (note.trashedAt || note.updatedAt || ponteNowIso()) : null,
+        priority: ['alta', 'media', 'baixa'].includes(note.priority) ? note.priority : null,
+        // 'todo' é o padrão do Aponta: viaja como vazio para a mesma nota
+        // ter a mesma impressão nos outros cadernos.
+        status: note.status && note.status !== 'todo' ? String(note.status).slice(0, 40) : null,
+        dueDate: note.dueDate || null,
+        reminderAt: reminderAt,
+        reminderOriginApp: reminderOriginApp,
+        order: typeof note.order === 'number' ? note.order : null,
+        createdAt: note.createdAt || note.updatedAt || ponteNowIso(),
+        editedAt: note.updatedAt || ponteNowIso(),
+        rev: 1,
+        updatedByApp: PONTE_APP,
+        contentHash: '',
+        attachments: metas,
+        origins: { aponta: String(note.id) },
+        conflictOf: null,
+        conflictReason: null
+      };
+      draft.contentHash = await ponteContentHash(draft);
+      if (!sharedId) {
+        draft.sharedId = PONTE_APP + ':' + note.id + '-' + draft.contentHash.slice(0, 8);
+        if (Array.isArray(entry)) {
+          entry = entry.find((e) => e.sharedId === draft.sharedId) || null;
+        }
+      }
+      return { draft, entry: Array.isArray(entry) ? null : entry };
+    }
+
+    /* ---------------- lógica de decisão na casa (transação) ----------------
+     * A mesma da fase 1 e da prova isolada. tx = { getNote, getTombstone,
+     * setNote, deleteNote, setTombstone, getBook, setBook }.
+     * Todas as leituras acontecem antes das gravações. */
+    async function ponteConflictCopy(tx, loser, reason) {
+      const copyId = String(loser.sharedId).slice(0, 170) + '--conflito-' + String(loser.contentHash || '').slice(0, 8);
+      const existing = await tx.getNote(copyId);
+      if (existing) return existing;
+      const tags = [...new Set([...(loser.tags || []), 'conflito'])].slice(0, 50);
+      if (!tags.includes('conflito')) tags[tags.length - 1] = 'conflito';
+      const copy = Object.assign({}, loser, {
+        sharedId: copyId,
+        title: (String(loser.title || 'Sem título').slice(0, 470) + ' (cópia de conflito)').slice(0, 500),
+        tags: tags,
+        rev: 1,
+        conflictOf: loser.sharedId,
+        conflictReason: reason,
+        origins: {}
+      });
+      copy.contentHash = await ponteContentHash(copy);
+      tx.setNote(copy);
+      return copy;
+    }
+    async function ponteTxPutNote(tx, draft, baseRev) {
+      const tomb = await tx.getTombstone(draft.sharedId);
+      const existing = await tx.getNote(draft.sharedId);
+      if (tomb) {
+        if (draft.contentHash === tomb.lastHash) return { status: 'bloqueada-por-lapide', main: null, copy: null };
+        const copy = await ponteConflictCopy(tx, draft, 'exclusao');
+        return { status: 'bloqueada-por-lapide-com-copia', main: null, copy: copy };
+      }
+      if (!existing) {
+        const doc = Object.assign({}, draft, { rev: 1 });
+        tx.setNote(doc);
+        return { status: 'criada', main: doc, copy: null };
+      }
+      if (existing.contentHash === draft.contentHash) {
+        const origins = Object.assign({}, existing.origins || {}, draft.origins || {});
+        if (JSON.stringify(origins) !== JSON.stringify(existing.origins || {})) {
+          tx.setNote(Object.assign({}, existing, { origins: origins })); // só metadado, mesma revisão
+        }
+        return { status: 'sem-mudanca', main: Object.assign({}, existing, { origins: origins }), copy: null };
+      }
+      if (baseRev === existing.rev) {
+        const doc = Object.assign({}, draft, {
+          rev: existing.rev + 1,
+          origins: Object.assign({}, existing.origins || {}, draft.origins || {})
+        });
+        tx.setNote(doc);
+        return { status: 'atualizada', main: doc, copy: null };
+      }
+      // Edição simultânea: a mais recente fica, a outra vira cópia.
+      const incomingWins = draft.editedAt > existing.editedAt ||
+        (draft.editedAt === existing.editedAt && draft.contentHash > existing.contentHash);
+      if (incomingWins) {
+        const copy = await ponteConflictCopy(tx, existing, 'edicao');
+        const doc = Object.assign({}, draft, {
+          rev: existing.rev + 1,
+          origins: Object.assign({}, existing.origins || {}, draft.origins || {})
+        });
+        tx.setNote(doc);
+        return { status: 'conflito', main: doc, copy: copy, winner: PONTE_APP };
+      }
+      const copy = await ponteConflictCopy(tx, draft, 'edicao');
+      return { status: 'conflito', main: existing, copy: copy, winner: existing.updatedByApp };
+    }
+    async function ponteTxDeleteNote(tx, sharedId, opts) {
+      const o = opts || {};
+      const tomb = await tx.getTombstone(sharedId);
+      if (tomb) return { status: 'ja-excluida', copy: null };
+      const existing = await tx.getNote(sharedId);
+      let copy = null;
+      // Editou em outro caderno ao mesmo tempo: o texto vira cópia antes
+      // de excluir. Exceção: nota que ganhou proteção — a cópia aberta
+      // tem que sair da casa, sem deixar cópia aberta para trás.
+      if (existing && !o.semCopia && o.baseRev !== existing.rev && existing.contentHash !== o.lastHash) {
+        copy = await ponteConflictCopy(tx, existing, 'exclusao');
+      }
+      const rev = (existing ? existing.rev : (o.baseRev || 0)) + 1;
+      tx.setTombstone({
+        sharedId: sharedId,
+        rev: rev,
+        deletedAt: o.deletedAt || ponteNowIso(),
+        deletedByApp: PONTE_APP,
+        lastHash: existing ? existing.contentHash : (o.lastHash || null),
+        reason: o.reason || null
+      });
+      if (existing) tx.deleteNote(sharedId);
+      return { status: 'excluida', copy: copy };
+    }
+    async function ponteTxPutBook(tx, book, baseRev) {
+      const existing = await tx.getBook(book.sharedBookId);
+      if (!existing) {
+        const doc = Object.assign({}, book, { rev: 1 });
+        tx.setBook(doc);
+        return { status: 'criado', main: doc };
+      }
+      const same = existing.name === book.name && (existing.color || null) === (book.color || null) &&
+        !!existing.deleted === !!book.deleted && (existing.order == null ? null : existing.order) === (book.order == null ? null : book.order);
+      if (same) return { status: 'sem-mudanca', main: existing };
+      if (baseRev === existing.rev || String(book.editedAt || '') >= String(existing.editedAt || '')) {
+        const doc = Object.assign({}, book, { rev: existing.rev + 1 });
+        tx.setBook(doc);
+        return { status: 'atualizado', main: doc };
+      }
+      return { status: 'conflito', main: existing };
+    }
+
+    /* ---------------- backend: casa comum de verdade (Firestore) ---------------- */
+    function ponteRealBackend() {
+      let app2 = null, auth2 = null, db2 = null;
+      function init() {
+        if (app2) return true;
+        if (typeof firebase === 'undefined') return false;
+        try {
+          app2 = firebase.apps.find((a) => a.name === 'ponte') || firebase.initializeApp(PONTE_CONFIG, 'ponte');
+          auth2 = app2.auth();
+          db2 = app2.firestore();
+          try { db2.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
+          return true;
+        } catch (e) {
+          console.error('Ponte: falha ao iniciar a segunda conexão:', e);
+          return false;
+        }
+      }
+      function refs() {
+        const b = db2.collection('users').doc(ponteState.user.uid);
+        return {
+          notes: b.collection('sharedNotes'),
+          books: b.collection('sharedBooks'),
+          tombstones: b.collection('tombstones'),
+          config: b.collection('ponteConfig').doc('main')
+        };
+      }
+      function transact(fn) {
+        const r = refs();
+        return db2.runTransaction(async (tx) => {
+          const api = {
+            getNote: async (id) => { const s = await tx.get(r.notes.doc(id)); return s.exists ? Object.assign({ sharedId: s.id }, s.data()) : null; },
+            getTombstone: async (id) => { const s = await tx.get(r.tombstones.doc(id)); return s.exists ? Object.assign({ sharedId: s.id }, s.data()) : null; },
+            getBook: async (id) => { const s = await tx.get(r.books.doc(id)); return s.exists ? Object.assign({ sharedBookId: s.id }, s.data()) : null; },
+            setNote: (doc) => tx.set(r.notes.doc(doc.sharedId), ponteCleanDoc(doc)),
+            deleteNote: (id) => tx.delete(r.notes.doc(id)),
+            setTombstone: (doc) => tx.set(r.tombstones.doc(doc.sharedId), ponteCleanDoc(doc)),
+            setBook: (doc) => tx.set(r.books.doc(doc.sharedBookId), ponteCleanDoc(doc))
+          };
+          return fn(api);
+        });
+      }
+      function listen(col, cb, errCb) {
+        const r = refs();
+        const target = col === 'config' ? r.config : r[col];
+        return target.onSnapshot((snap) => {
+          if (col === 'config') { cb(snap.exists ? snap.data() : null); return; }
+          cb(snap.docs.map((d) => Object.assign({ id: d.id }, d.data())));
+        }, errCb);
+      }
+      return {
+        init: init,
+        onAuth: (cb) => { if (!init()) { cb(null); return () => {}; } return auth2.onAuthStateChanged(cb); },
+        signIn: async () => {
+          if (!init()) throw new Error('ponte-sem-firebase');
+          const provider = new firebase.auth.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: 'select_account', login_hint: ALLOWED_EMAIL });
+          const cred = await auth2.signInWithPopup(provider);
+          return cred.user;
+        },
+        signOut: async () => { if (auth2) await auth2.signOut(); },
+        listen: listen,
+        transact: transact,
+        findByHash: async (hash) => {
+          const snap = await refs().notes.where('contentHash', '==', hash).limit(5).get();
+          return snap.docs.map((d) => Object.assign({ sharedId: d.id }, d.data()));
+        },
+        setConfig: async (enabled) => { await refs().config.set({ enabled: !!enabled, editedAt: ponteNowIso() }); },
+        getAll: async (col) => {
+          const snap = await refs()[col].get();
+          return snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+        }
+      };
+    }
+    function ponteBackend() {
+      if (!ponteState.backend) {
+        // Ponto de injeção só para teste isolado (casa em memória).
+        ponteState.backend = (typeof window !== 'undefined' && window.__PONTE_TEST_BACKEND__) || ponteRealBackend();
+      }
+      return ponteState.backend;
+    }
+    function ponteErrorText(e) {
+      const code = e && e.code ? String(e.code) : '';
+      if (code.includes('permission-denied')) return 'A casa comum recusou o acesso. Confira se a ponte está conectada com o seu e-mail Google.';
+      if (code.includes('unavailable') || code.includes('network')) return 'Sem conexão com a casa comum agora. As notas ficam neste aparelho e a ponte tenta de novo quando a internet voltar.';
+      if (code.includes('invalid-argument')) return 'A casa comum recusou uma nota (grande demais ou campo fora do formato). Ela continua só neste caderno.';
+      if (code.includes('popup-closed') || code.includes('cancelled')) return 'A janela do Google foi fechada antes de conectar a ponte.';
+      if (code.includes('popup-blocked')) return 'O navegador bloqueou a janela do Google. Permita janelas para este site e tente de novo.';
+      if (code.includes('resource-exhausted')) return 'A cota gratuita da casa comum acabou por hoje. A ponte pausa e volta amanhã; nada se perde.';
+      return 'Não foi possível falar com a casa comum agora. Nada foi apagado; tente de novo em instantes.';
+    }
+
+    /* ---------------- conectar / desconectar (só dentro, depois do PIN) ---------------- */
+    let ponteAuthStarted = false;
+    function ponteStartAuthWatch() {
+      if (ponteAuthStarted) return;
+      ponteAuthStarted = true;
+      ponteBackend().onAuth(async (user) => {
+        if (user) {
+          const email = String(user.email || '').toLowerCase();
+          if (email !== ALLOWED_EMAIL) {
+            try { await ponteBackend().signOut(); } catch (e) {}
+            ponteState.user = null;
+            ponteToast('⚠️ A ponte só aceita a sua conta Google. Desconectei a conta diferente sem sincronizar nada.');
+            ponteRefreshPanel();
+            return;
+          }
+          ponteState.user = { uid: user.uid, email: user.email, name: user.displayName || '', photo: user.photoURL || '' };
+        } else {
+          ponteState.user = null;
+          ponteStopListeners();
+        }
+        ponteRefreshPanel();
+        ponteMaybeStart();
+      });
+    }
+    async function ponteConnect() {
+      if (!appUnlocked) { ponteToast('Desbloqueie o Aponta com o PIN primeiro.'); return; }
+      ponteStartAuthWatch();
+      try {
+        await ponteBackend().signIn();
+        ponteToast('🌉 Ponte conectada com a sua conta Google.');
+      } catch (e) {
+        console.error('Ponte: conectar falhou:', e);
+        ponteToast('⚠️ ' + ponteErrorText(e));
+      }
+      ponteRefreshPanel();
+    }
+    async function ponteDisconnect() {
+      ponteStopListeners();
+      try { await ponteBackend().signOut(); } catch (e) {}
+      ponteState.user = null;
+      ponteToast('Ponte desconectada neste aparelho. Nada foi apagado.');
+      ponteRefreshPanel();
+    }
+
+    /* ---------------- aplicar o que vem da casa ---------------- */
+    function ponteBookNameForId(bookId, fallbackName) {
+      if (bookId) {
+        for (const name of Object.keys(ponteStore.books)) {
+          if (ponteStore.books[name].sharedBookId === bookId) return name;
+        }
+      }
+      return fallbackName || 'Pessoal';
+    }
+    function ponteRefreshLists() {
+      renderNotebooks(); renderTagsCloud(); renderNotesList(); updateCounts();
+    }
+    async function ponteApplyRemoteNote(doc, localId) {
+      const sharedId = doc.sharedId || doc.id;
+      const entry = ponteStore.map[sharedId] || {};
+      const existing = notes.find((n) => String(n.id) === String(localId));
+      const originOther = doc.reminderOriginApp && doc.reminderOriginApp !== PONTE_APP;
+      const bookName = ponteBookNameForId(doc.bookId, doc.bookName);
+      if (!notebooks.includes(bookName)) {
+        notebooks.push(bookName);
+        saveNotebooksMetadata();
+      }
+      if (doc.bookId && !ponteStore.books[bookName]) {
+        ponteStore.books[bookName] = { sharedBookId: doc.bookId, baseRev: 0 };
+      }
+      const localAttachments = ponteAttachmentsFromCommon(doc, entry);
+      const hasDrivePlaceholder = String(doc.contentHtml || '').includes('data-ponte-anexo');
+      // Aviso de anexo de outro caderno fica visível no texto; aviso dos
+      // nossos próprios anexos sai, porque os anexos voltam de verdade.
+      const content = (localAttachments.length || !hasDrivePlaceholder)
+        ? ponteStripPlaceholders(doc.contentHtml || '')
+        : (doc.contentHtml || '');
+      const note = existing || { id: String(localId), attachments: [] };
+      note.title = doc.title || '';
+      note.content = sanitizeHtml(content);
+      note.notebook = bookName;
+      note.tags = (Array.isArray(doc.tags) ? doc.tags : []).map((t) => '#' + t).join(' ');
+      note.starred = !!doc.favorite;
+      note.pinned = !!doc.pinned;
+      note.archived = !!doc.archived;
+      note.trashed = !!doc.trashed;
+      if (doc.trashed) note.trashedAt = doc.trashedAt || doc.editedAt || ponteNowIso();
+      else delete note.trashedAt;
+      note.priority = doc.priority || '';
+      note.status = doc.status || 'todo';
+      note.dueDate = doc.dueDate || '';
+      if (originOther || !doc.reminderAt) {
+        note.reminder = null;
+        note.reminderUpdatedAt = ponteNowIso();
+      } else if (!activeReminder(note) || activeReminder(note).at !== doc.reminderAt) {
+        note.reminder = Object.assign({}, note.reminder || {}, {
+          at: doc.reminderAt, status: 'active', updatedAt: ponteNowIso()
+        });
+        note.reminderUpdatedAt = ponteNowIso();
+      }
+      if (typeof doc.order === 'number') note.order = doc.order;
+      else if (typeof note.order !== 'number') note.order = nextTopOrder();
+      note.createdAt = doc.createdAt || note.createdAt || ponteNowIso();
+      note.updatedAt = doc.editedAt || ponteNowIso();
+      note.attachments = localAttachments;
+      if (!existing) notes.unshift(note);
+      ponteState.applying = true;
+      try { persistNote(note); } finally { ponteState.applying = false; }
+      ponteStore.map[sharedId] = {
+        localId: String(localId),
+        baseRev: doc.rev,
+        baseHash: doc.contentHash,
+        localHash: null,
+        preserved: {
+          reminderAt: doc.reminderAt || null,
+          reminderOriginApp: doc.reminderOriginApp || null,
+          attachments: Array.isArray(doc.attachments) ? doc.attachments : []
+        },
+        appliedReminderAt: originOther ? null : (doc.reminderAt || null),
+        localAttachments: localAttachments
+      };
+      // Hash do que ficou AQUI (após a limpeza de HTML): se nada mudar
+      // localmente, o envio reconhece e não ecoa de volta.
+      if (!ponteNoteSkipReason(note)) {
+        try {
+          const built = await ponteBuildDraft(note);
+          ponteStore.map[sharedId].localHash = built.draft.contentHash;
+        } catch (e) {}
+      }
+      ponteSaveStore();
+      if (String(currentNoteId) === String(localId)) loadNote(note.id);
+      ponteRefreshLists();
+    }
+    function ponteRemoveLocalNote(sharedId) {
+      const entry = ponteStore.map[sharedId];
+      const localId = entry ? String(entry.localId) : null;
+      if (localId) {
+        notes = notes.filter((n) => String(n.id) !== localId);
+        saveLocalNotes();
+        if (userNotesRef()) {
+          userNotesRef().doc(localId).delete()
+            .catch((err) => cloudError('excluir a nota na nuvem do Aponta', err));
+        }
+        if (String(currentNoteId) === localId) {
+          const next = notes.find((n) => !n.trashed);
+          currentNoteId = next ? next.id : null;
+          if (currentNoteId) loadNote(currentNoteId); else clearEditorUI();
+        }
+      }
+      delete ponteStore.map[sharedId];
+      ponteStore.pendingDeletes = ponteStore.pendingDeletes.filter((id) => id !== sharedId);
+      ponteSaveStore();
+      ponteRefreshLists();
+    }
+    async function ponteOnRemoteNotes(docs) {
+      if (!ponteStore.enabled || !appUnlocked) return;
+      let changed = false;
+      for (const doc of docs) {
+        const sharedId = doc.sharedId || doc.id;
+        if (ponteStore.pendingDeletes.includes(sharedId)) continue;
+        const entry = ponteStore.map[sharedId];
+        const originId = doc.origins && doc.origins.aponta ? String(doc.origins.aponta) : null;
+        let localId = entry ? String(entry.localId)
+          : (originId && notes.some((n) => String(n.id) === originId) ? originId : null);
+        if (!localId) {
+          // Nota idêntica já existe aqui (ex.: mesma nota nos dois
+          // cadernos antes da ponte): adota em vez de duplicar.
+          let adopted = null;
+          for (const cand of notes) {
+            if (cand.title !== doc.title || ponteNoteSkipReason(cand)) continue;
+            if (Object.values(ponteStore.map).some((e) => String(e.localId) === String(cand.id))) continue;
+            const builtCand = await ponteBuildDraft(cand);
+            if (builtCand.draft.contentHash === doc.contentHash) { adopted = cand; break; }
+          }
+          if (adopted) {
+            ponteStore.map[sharedId] = {
+              localId: String(adopted.id), baseRev: doc.rev, baseHash: doc.contentHash,
+              localHash: doc.contentHash,
+              preserved: {
+                reminderAt: doc.reminderAt || null,
+                reminderOriginApp: doc.reminderOriginApp || null,
+                attachments: Array.isArray(doc.attachments) ? doc.attachments : []
+              },
+              appliedReminderAt: activeReminder(adopted) ? activeReminder(adopted).at : null,
+              localAttachments: Array.isArray(adopted.attachments) ? JSON.parse(JSON.stringify(adopted.attachments)) : []
+            };
+            ponteSaveStore();
+            try {
+              await ponteBackend().transact(async (tx) => {
+                const existing = await tx.getNote(sharedId);
+                if (existing && !(existing.origins && existing.origins.aponta)) {
+                  tx.setNote(Object.assign({}, existing, {
+                    origins: Object.assign({}, existing.origins || {}, { aponta: String(adopted.id) })
+                  }));
+                }
+              });
+            } catch (e) { console.error('Ponte: registrar origem da nota adotada falhou:', e); }
+            continue;
+          }
+          // Nota nova vinda de outro caderno (ou cópia de conflito).
+          localId = originId && !notes.some((n) => String(n.id) === originId)
+            ? originId
+            : 'ponte-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+          await ponteApplyRemoteNote(doc, localId);
+          changed = true;
+          continue;
+        }
+        const local = notes.find((n) => String(n.id) === localId);
+        if (!local) continue;
+        if (entry && entry.baseRev === doc.rev && entry.baseHash === doc.contentHash) continue;
+        if (ponteNoteSkipReason(local)) continue; // proteção manda: o envio resolve com lápide
+        const built = await ponteBuildDraft(local);
+        if (built.draft.contentHash === doc.contentHash) {
+          ponteStore.map[sharedId] = Object.assign({}, entry || {}, {
+            localId: localId, baseRev: doc.rev, baseHash: doc.contentHash, localHash: built.draft.contentHash
+          });
+          ponteSaveStore();
+          continue;
+        }
+        // Mudou aqui desde a última sincronização E mudou na casa: não
+        // sobrescreve — o envio resolve e preserva cópia de conflito.
+        if (entry && built.draft.contentHash !== entry.baseHash &&
+            built.draft.contentHash !== entry.localHash && doc.rev !== entry.baseRev) {
+          ponteScheduleSync('conflito');
+          continue;
+        }
+        const editor = document.getElementById('editor-content');
+        if (String(currentNoteId) === localId && editor && document.activeElement === editor) {
+          ponteState.pullPending = true;
+          ponteScheduleSync('editor-aberto');
+          continue;
+        }
+        await ponteApplyRemoteNote(doc, localId);
+        changed = true;
+      }
+      if (changed) ponteRefreshPanel();
+    }
+    function ponteOnRemoteBooks(docs) {
+      if (!ponteStore.enabled || !appUnlocked) return;
+      let changed = false;
+      docs.forEach((doc) => {
+        const sharedBookId = doc.sharedBookId || doc.id;
+        let name = null;
+        for (const n of Object.keys(ponteStore.books)) {
+          if (ponteStore.books[n].sharedBookId === sharedBookId) name = n;
+        }
+        if (doc.deleted) {
+          if (name && notebooks.includes(name)) {
+            // Caderno excluído em outro app: notas caem no primeiro caderno.
+            const fallback = notebooks.find((nb) => nb !== name) || 'Pessoal';
+            notes.filter((n) => n.notebook === name).forEach((n) => {
+              n.notebook = fallback;
+              n.updatedAt = ponteNowIso();
+              persistNote(n);
+            });
+            notebooks = notebooks.filter((nb) => nb !== name);
+            if (!notebooks.length) notebooks = ['Pessoal'];
+            saveNotebooksMetadata();
+            changed = true;
+          }
+          if (name) delete ponteStore.books[name];
+          ponteSaveStore();
+          return;
+        }
+        if (!name) {
+          name = doc.name || 'Sem nome';
+          if (!notebooks.includes(name)) {
+            notebooks.push(name);
+            saveNotebooksMetadata();
+            changed = true;
+          }
+        } else if (doc.name && doc.name !== name) {
+          // Renomeado em outro caderno: reescreve o nome aqui e nas notas.
+          const oldName = name;
+          name = doc.name;
+          if (!notebooks.includes(name)) {
+            notebooks = notebooks.map((nb) => (nb === oldName ? name : nb));
+          } else {
+            notebooks = notebooks.filter((nb) => nb !== oldName);
+          }
+          notes.filter((n) => n.notebook === oldName).forEach((n) => {
+            n.notebook = name;
+            persistNote(n);
+          });
+          if (isNotebookProtected(oldName)) {
+            saveProtectedNotebooks(protectedNotebooks().map((nb) => (nb === oldName ? name : nb)));
+          }
+          delete ponteStore.books[oldName];
+          saveNotebooksMetadata();
+          changed = true;
+        }
+        ponteStore.books[name] = { sharedBookId: sharedBookId, baseRev: doc.rev };
+        ponteSaveStore();
+      });
+      if (changed) ponteRefreshLists();
+    }
+    async function ponteOnRemoteTombstones(docs) {
+      if (!ponteStore.enabled || !appUnlocked) return;
+      let changed = false;
+      for (const doc of docs) {
+        const sharedId = doc.sharedId || doc.id;
+        const entry = ponteStore.map[sharedId];
+        if (!entry) continue;
+        const local = notes.find((n) => String(n.id) === String(entry.localId));
+        if (!local) { delete ponteStore.map[sharedId]; ponteSaveStore(); continue; }
+        if (!ponteNoteSkipReason(local)) {
+          const built = await ponteBuildDraft(local);
+          if (built.draft.contentHash !== entry.baseHash &&
+              built.draft.contentHash !== entry.localHash &&
+              built.draft.contentHash !== doc.lastHash) {
+            // Editou aqui sem saber da exclusão: o envio preserva o texto
+            // como cópia de conflito e só então a nota sai daqui.
+            ponteScheduleSync('lapide');
+            continue;
+          }
+        }
+        ponteRemoveLocalNote(sharedId);
+        changed = true;
+        ponteToast('🌉 Uma nota excluída em outro caderno também saiu daqui.');
+      }
+      if (changed) ponteRefreshPanel();
+    }
+
+    /* ---------------- enviar o que mudou aqui ---------------- */
+    function ponteCanSync() {
+      return ponteStore.enabled && ponteState.user && appUnlocked && ponteState.configEnabled;
+    }
+    let ponteSyncTimer = null;
+    function ponteScheduleSync(reason) {
+      if (!ponteStore.enabled) return;
+      clearTimeout(ponteSyncTimer);
+      ponteSyncTimer = setTimeout(() => { ponteSyncNow(reason).catch(() => {}); }, 1200);
+    }
+    async function pontePushBooks(counts) {
+      const backend = ponteBackend();
+      for (const name of [...notebooks]) {
+        const sharedBookId = await ponteSharedBookIdForName(name);
+        const entry = ponteStore.books[name];
+        const book = {
+          sharedBookId: sharedBookId,
+          name: String(name).slice(0, 120),
+          color: null,
+          order: notebooks.indexOf(name),
+          rev: 1,
+          deleted: false,
+          editedAt: ponteNowIso(),
+          updatedByApp: PONTE_APP
+        };
+        const result = await backend.transact((tx) => ponteTxPutBook(tx, book, entry ? entry.baseRev : 0));
+        ponteStore.books[name] = { sharedBookId: result.main.sharedBookId, baseRev: result.main.rev };
+        if (result.status === 'criado' || result.status === 'atualizado') counts.cadernos++;
+      }
+      // Caderno que sumiu daqui: marca excluído na casa (nota nenhuma some).
+      for (const name of Object.keys(ponteStore.books)) {
+        if (notebooks.includes(name)) continue;
+        const entry = ponteStore.books[name];
+        const book = {
+          sharedBookId: entry.sharedBookId, name: String(name).slice(0, 120), color: null, order: null,
+          rev: 1, deleted: true, editedAt: ponteNowIso(), updatedByApp: PONTE_APP
+        };
+        await backend.transact((tx) => ponteTxPutBook(tx, book, entry.baseRev));
+        delete ponteStore.books[name];
+        counts.cadernos++;
+      }
+      ponteSaveStore();
+    }
+    async function pontePushNote(note, counts) {
+      const backend = ponteBackend();
+      const skip = ponteNoteSkipReason(note);
+      let entry = ponteEntryForNote(note);
+      if (Array.isArray(entry)) entry = null;
+      if (skip) {
+        counts[skip === 'protegida' ? 'protegida' : 'grande']++;
+        if (entry && skip === 'protegida') {
+          // Ganhou proteção depois de viajar: a cópia aberta sai da casa.
+          await backend.transact((tx) => ponteTxDeleteNote(tx, entry.sharedId, {
+            baseRev: entry.baseRev, lastHash: entry.baseHash, reason: 'protegida', semCopia: true
+          }));
+          delete ponteStore.map[entry.sharedId];
+          ponteSaveStore();
+          counts.saiuPorProtecao++;
+        }
+        return;
+      }
+      const built = await ponteBuildDraft(note);
+      const draft = built.draft;
+      entry = built.entry;
+      if (draft.attachments.length) counts.anexos += draft.attachments.length;
+      if (entry && (entry.baseHash === draft.contentHash || entry.localHash === draft.contentHash)) {
+        counts.iguais++;
+        return;
+      }
+      if (!entry) {
+        // Migração: nota idêntica já trazida por outro caderno não duplica.
+        const iguais = await backend.findByHash(draft.contentHash);
+        const adotavel = iguais.find((d) => d.title === draft.title &&
+          !(d.origins && d.origins.aponta && String(d.origins.aponta) !== String(note.id)) &&
+          !ponteStore.map[d.sharedId || d.id]);
+        if (adotavel) {
+          const sharedId = adotavel.sharedId || adotavel.id;
+          const main = await backend.transact(async (tx) => {
+            const existing = await tx.getNote(sharedId);
+            if (!existing) return null;
+            const origins = Object.assign({}, existing.origins || {}, { aponta: String(note.id) });
+            tx.setNote(Object.assign({}, existing, { origins: origins }));
+            return Object.assign({}, existing, { origins: origins });
+          });
+          if (main) {
+            ponteStore.map[sharedId] = {
+              localId: String(note.id), baseRev: main.rev, baseHash: draft.contentHash,
+              localHash: draft.contentHash,
+              preserved: {
+                reminderAt: main.reminderAt || null,
+                reminderOriginApp: main.reminderOriginApp || null,
+                attachments: Array.isArray(main.attachments) ? main.attachments : []
+              },
+              appliedReminderAt: activeReminder(note) ? activeReminder(note).at : null,
+              localAttachments: Array.isArray(note.attachments) ? JSON.parse(JSON.stringify(note.attachments)) : []
+            };
+            ponteSaveStore();
+            counts.adotadas++;
+            return;
+          }
+        }
+      }
+      const result = await backend.transact((tx) => ponteTxPutNote(tx, draft, entry ? entry.baseRev : 0));
+      if (result.status === 'bloqueada-por-lapide' || result.status === 'bloqueada-por-lapide-com-copia') {
+        ponteRemoveLocalNote(draft.sharedId);
+        counts.excluidas++;
+        if (result.copy) counts.conflitos++;
+        return;
+      }
+      const main = result.main;
+      if (result.status === 'conflito') {
+        counts.conflitos++;
+        if (result.winner !== PONTE_APP) {
+          // A edição do outro caderno venceu: aplica aqui (a nossa está na cópia).
+          ponteStore.map[main.sharedId] = Object.assign({}, ponteStore.map[main.sharedId] || {}, {
+            localId: String(note.id),
+            localAttachments: Array.isArray(note.attachments) ? JSON.parse(JSON.stringify(note.attachments)) : []
+          });
+          await ponteApplyRemoteNote(main, note.id);
+          return;
+        }
+      }
+      ponteStore.map[main.sharedId] = {
+        localId: String(note.id),
+        baseRev: main.rev,
+        baseHash: main.contentHash,
+        localHash: draft.contentHash,
+        preserved: {
+          reminderAt: main.reminderAt || null,
+          reminderOriginApp: main.reminderOriginApp || null,
+          attachments: Array.isArray(main.attachments) ? main.attachments : []
+        },
+        appliedReminderAt: activeReminder(note) ? activeReminder(note).at : null,
+        localAttachments: Array.isArray(note.attachments) ? JSON.parse(JSON.stringify(note.attachments)) : []
+      };
+      ponteSaveStore();
+      if (result.status === 'criada') counts.criadas++;
+      else if (result.status === 'atualizada' || result.status === 'conflito') counts.atualizadas++;
+      else counts.iguais++;
+    }
+    async function pontePushDeletes(counts, force) {
+      const backend = ponteBackend();
+      const missing = Object.keys(ponteStore.map)
+        .filter((sharedId) => !notes.some((n) => String(n.id) === String(ponteStore.map[sharedId].localId)));
+      if (!missing.length) { ponteStore.pendingDeletes = []; ponteSaveStore(); return; }
+      // Guarda: sumiço em massa pode ser falha de leitura, não exclusão.
+      const mapped = Object.keys(ponteStore.map).length;
+      if (!force && missing.length > Math.max(5, Math.ceil(mapped / 2))) {
+        ponteStore.pendingDeletes = missing;
+        ponteSaveStore();
+        if (!ponteState.warnedMassDelete) {
+          ponteState.warnedMassDelete = true;
+          ponteToast('⚠️ Muitas notas sumiram de uma vez aqui (' + missing.length + '). Por segurança, a ponte NÃO excluiu nada nos outros cadernos. Confira no painel da ponte.');
+        }
+        counts.pendentesExclusao = missing.length;
+        return;
+      }
+      ponteState.warnedMassDelete = false;
+      for (const sharedId of missing) {
+        const entry = ponteStore.map[sharedId];
+        const result = await backend.transact((tx) => ponteTxDeleteNote(tx, sharedId, {
+          baseRev: entry.baseRev, lastHash: entry.baseHash
+        }));
+        if (result.copy) counts.conflitos++;
+        delete ponteStore.map[sharedId];
+        counts.excluidas++;
+      }
+      ponteStore.pendingDeletes = [];
+      ponteSaveStore();
+    }
+    async function ponteSyncNow(reason, forceDeletes) {
+      if (!ponteCanSync()) return null;
+      if (ponteState.syncing) { ponteState.syncQueued = true; return null; }
+      ponteState.syncing = true;
+      const counts = { criadas: 0, atualizadas: 0, adotadas: 0, iguais: 0, excluidas: 0, conflitos: 0,
+        protegida: 0, grande: 0, anexos: 0, cadernos: 0, saiuPorProtecao: 0, pendentesExclusao: 0, erros: 0 };
+      try {
+        await pontePushBooks(counts);
+        for (const note of [...notes]) {
+          try { await pontePushNote(note, counts); }
+          catch (e) {
+            counts.erros++;
+            console.error('Ponte: erro ao enviar nota:', e);
+            ponteStore.lastError = ponteErrorText(e);
+          }
+        }
+        await pontePushDeletes(counts, !!forceDeletes);
+        ponteStore.lastSyncAt = ponteNowIso();
+        if (!counts.erros) ponteStore.lastError = '';
+        ponteStore.warnings = { protegida: counts.protegida, grande: counts.grande, anexos: counts.anexos };
+        ponteSaveStore();
+        ponteState.lastCounts = counts;
+        if (counts.conflitos) {
+          ponteToast('🌉 Edição ao mesmo tempo em dois cadernos: a mais recente ficou na nota e a outra virou cópia com etiqueta #conflito. Nenhum texto se perdeu.');
+        }
+        if (counts.saiuPorProtecao) {
+          ponteToast('🔐 Nota que ganhou proteção saiu da ponte: a cópia aberta foi retirada da casa comum.');
+        }
+        if (counts.erros) ponteToast('⚠️ ' + ponteStore.lastError);
+        ponteRefreshLists();
+        ponteRefreshPanel();
+        return counts;
+      } catch (e) {
+        console.error('Ponte: sincronização falhou:', e);
+        ponteStore.lastError = ponteErrorText(e);
+        ponteSaveStore();
+        ponteToast('⚠️ ' + ponteStore.lastError);
+        ponteRefreshPanel();
+        return counts;
+      } finally {
+        ponteState.syncing = false;
+        if (ponteState.syncQueued) {
+          ponteState.syncQueued = false;
+          ponteScheduleSync('fila');
+        }
+      }
+    }
+
+    /* ---------------- ouvintes da casa ---------------- */
+    function ponteStartListeners() {
+      if (ponteState.listening || !ponteState.user) return;
+      const backend = ponteBackend();
+      const onErr = (e) => {
+        console.error('Ponte: erro ao ouvir a casa comum:', e);
+        ponteStore.lastError = ponteErrorText(e);
+        ponteSaveStore();
+        ponteRefreshPanel();
+      };
+      ponteState.unsubscribers = [
+        backend.listen('books', ponteOnRemoteBooks, onErr),
+        backend.listen('notes', (docs) => { ponteOnRemoteNotes(docs).catch(onErr); }, onErr),
+        backend.listen('tombstones', (docs) => { ponteOnRemoteTombstones(docs).catch(onErr); }, onErr),
+        backend.listen('config', (cfg) => {
+          const enabled = !cfg || cfg.enabled !== false;
+          if (enabled !== ponteState.configEnabled) {
+            ponteState.configEnabled = enabled;
+            ponteToast(enabled ? '🌉 Ponte retomada em todos os cadernos.' : '🌉 Ponte pausada em todos os cadernos (interruptor geral). Nada foi apagado.');
+            ponteRefreshPanel();
+            if (enabled) ponteScheduleSync('retomada');
+          }
+        }, onErr)
+      ];
+      ponteState.listening = true;
+    }
+    function ponteStopListeners() {
+      ponteState.unsubscribers.forEach((u) => { try { u(); } catch (e) {} });
+      ponteState.unsubscribers = [];
+      ponteState.listening = false;
+    }
+    async function pontePullAll() {
+      if (!ponteStore.enabled || !ponteState.user || !appUnlocked) return;
+      const backend = ponteBackend();
+      if (!backend.getAll) return;
+      ponteState.pullPending = false;
+      ponteOnRemoteBooks(await backend.getAll('books'));
+      await ponteOnRemoteNotes(await backend.getAll('notes'));
+      await ponteOnRemoteTombstones(await backend.getAll('tombstones'));
+    }
+    function ponteMaybeStart() {
+      if (!ponteStore.enabled || !appUnlocked) return;
+      ponteStartAuthWatch();
+      if (ponteState.user) {
+        ponteStartListeners();
+        ponteScheduleSync('abertura');
+      }
+    }
+    function ponteOnUnlock() { ponteMaybeStart(); }
+    function ponteOnLock() { ponteStopListeners(); }
+
+    /* ---------------- ensaio sem gravar (dry-run) ---------------- */
+    function ponteDryRun() {
+      const report = { total: notes.length, viajam: 0, protegida: 0, grande: 0,
+        cadernos: notebooks.length, anexos: 0, titulosRepetidos: 0, idsRepetidos: 0 };
+      const titles = {};
+      const ids = {};
+      notes.forEach((n) => {
+        const skip = ponteNoteSkipReason(n);
+        if (skip) report[skip]++;
+        else report.viajam++;
+        if (Array.isArray(n.attachments) && n.attachments.length) report.anexos++;
+        const t = String(n.title || '').trim().toLowerCase();
+        if (t) titles[t] = (titles[t] || 0) + 1;
+        ids[String(n.id)] = (ids[String(n.id)] || 0) + 1;
+      });
+      report.titulosRepetidos = Object.values(titles).filter((c) => c > 1).length;
+      report.idsRepetidos = Object.values(ids).filter((c) => c > 1).length;
+      ponteStore.dryRun = report;
+      ponteStore.dryRunAt = ponteNowIso();
+      ponteSaveStore();
+      return report;
+    }
+
+    /* ---------------- ligar / desligar ---------------- */
+    async function ponteEnable() {
+      if (!appUnlocked) { ponteToast('Desbloqueie o Aponta com o PIN primeiro.'); return; }
+      if (!ponteState.user) { ponteToast('Conecte a ponte com o seu Google primeiro (botão no painel).'); return; }
+      if (!ponteStore.backupAt) { ponteToast('Faça o backup primeiro (botão no painel). Sem backup conferido, a ponte não migra.'); return; }
+      if (!ponteStore.dryRunAt) { ponteToast('Faça o ensaio sem gravar primeiro, para ver o que vai viajar.'); return; }
+      const ok = confirm(
+        'Ligar a ponte neste aparelho?\n\n' +
+        'As notas sem proteção do Aponta vão para a casa comum e passam a conversar com os outros cadernos. ' +
+        'Nada é apagado aqui. Nota protegida fica fora. Desligar depois é um toque e não apaga nada.');
+      if (!ok) return;
+      ponteStore.enabled = true;
+      if (!ponteStore.migratedAt) ponteStore.migratedAt = ponteNowIso();
+      ponteSaveStore();
+      ponteStartListeners();
+      ponteRefreshPanel();
+      const counts = await ponteSyncNow('migracao');
+      await pontePullAll().catch(() => {});
+      if (counts) {
+        ponteToast('🌉 Ponte ligada: ' + (counts.criadas + counts.atualizadas) + ' nota(s) enviada(s), ' +
+          counts.adotadas + ' já estava(m) na casa, ' + counts.protegida + ' protegida(s) ficou(aram) fora.');
+      }
+      ponteRefreshPanel();
+    }
+    function ponteDisable() {
+      ponteStore.enabled = false;
+      ponteSaveStore();
+      ponteStopListeners();
+      ponteToast('Ponte desligada neste aparelho. Nada foi apagado; religar alcança o que mudou no meio-tempo.');
+      ponteRefreshPanel();
+    }
+
+    /* ---------------- painel da ponte (sem poluição visual) ---------------- */
+    function ponteStatusText() {
+      if (!ponteStore.enabled) return 'Desligada neste aparelho — o Aponta está como sempre foi.';
+      if (!ponteState.user) return 'Ligada, mas sem conectar com o Google neste aparelho.';
+      if (!ponteState.configEnabled) return 'Pausada pelo interruptor geral (vale para todos os cadernos).';
+      const parts = ['Ligada e conectada (' + ponteState.user.email + ').'];
+      if (ponteStore.lastSyncAt) parts.push('Última sincronização: ' + ponteFmtDateTime(ponteStore.lastSyncAt) + '.');
+      const w = ponteStore.warnings || {};
+      if (w.protegida) parts.push(w.protegida + ' nota(s) protegida(s) fora da ponte.');
+      if (w.grande) parts.push(w.grande + ' nota(s) grande(s) demais fora da ponte.');
+      if (ponteStore.pendingDeletes.length) parts.push(ponteStore.pendingDeletes.length + ' exclusão(ões) aguardando a sua confirmação.');
+      if (ponteStore.lastError) parts.push('Último aviso: ' + ponteStore.lastError);
+      return parts.join(' ');
+    }
+    function ponteButton(label, className, fn) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = className; b.textContent = label;
+      b.addEventListener('click', fn);
+      return b;
+    }
+    function ponteRenderPanel(wrap) {
+      wrap.innerHTML = '';
+      const intro = document.createElement('p');
+      intro.textContent = 'Editou uma nota num caderno, muda nos outros. A ponte usa uma "casa comum" gratuita no Firebase, só com a sua conta Google. Nota protegida não viaja. Desligar não apaga nada.';
+      wrap.appendChild(intro);
+      const status = document.createElement('p');
+      status.className = 'ponte-status';
+      status.textContent = ponteStatusText();
+      wrap.appendChild(status);
+
+      if (!ponteState.user) {
+        wrap.appendChild(ponteButton('🌉 Conectar ponte com o meu Google', 'btn', ponteConnect));
+      } else {
+        const who = document.createElement('p');
+        who.textContent = 'Conectado na casa comum como ' + ponteState.user.email + '.';
+        wrap.appendChild(who);
+      }
+
+      if (!ponteStore.enabled) {
+        const steps = document.createElement('div');
+        steps.className = 'ponte-steps';
+        steps.innerHTML =
+          '<p><strong>Antes de ligar:</strong></p>' +
+          '<p>1) Backup — ' + (ponteStore.backupAt ? 'feito pelo painel em ' + escapeHtml(ponteFmtDateTime(ponteStore.backupAt)) + ' ✓' : 'ainda não feito pelo painel.') + '</p>' +
+          '<p>2) Ensaio sem gravar — ' + (ponteStore.dryRunAt ? 'feito em ' + escapeHtml(ponteFmtDateTime(ponteStore.dryRunAt)) + ' ✓' : 'ainda não feito.') + '</p>';
+        wrap.appendChild(steps);
+        wrap.appendChild(ponteButton('💾 Fazer backup agora', 'btn btn-light', () => {
+          const ok = confirm('O backup é um arquivo comum, sem senha: quem tiver o arquivo lê suas notas. Guarde em lugar seguro. Baixar mesmo assim?');
+          if (!ok) return;
+          const blob = new Blob([JSON.stringify(buildBackupPayload(), null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'aponta-backup-' + ponteNowIso().slice(0, 10) + '.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          ponteStore.backupAt = ponteNowIso();
+          ponteSaveStore();
+          ponteRefreshPanel();
+        }));
+        wrap.appendChild(ponteButton('🔎 Ensaiar sem gravar nada', 'btn btn-light', () => {
+          const r = ponteDryRun();
+          ponteRefreshPanel();
+          ponteToast('Ensaio: ' + r.viajam + ' nota(s) viajam, ' + r.protegida + ' protegida(s) fora, ' +
+            r.grande + ' grande(s) fora, ' + r.cadernos + ' caderno(s). Nada foi gravado.');
+        }));
+        if (ponteStore.dryRun) {
+          const r = ponteStore.dryRun;
+          const rep = document.createElement('p');
+          rep.className = 'ponte-report';
+          rep.textContent = 'Ensaio: ' + r.total + ' nota(s) no total · ' + r.viajam + ' viajam · ' +
+            r.protegida + ' protegida(s) ficam fora · ' + r.grande + ' grande(s) demais ficam fora · ' +
+            r.cadernos + ' caderno(s) · ' + r.anexos + ' nota(s) com anexo (viajam com aviso no lugar do anexo, por enquanto)' +
+            (r.titulosRepetidos ? ' · ' + r.titulosRepetidos + ' título(s) repetido(s) — nota parecida não é fundida sozinha' : '') +
+            (r.idsRepetidos ? ' · ' + r.idsRepetidos + ' id(s) repetido(s) — a ponte desempata pelo conteúdo.' : '.');
+          wrap.appendChild(rep);
+        }
+        const enableBtn = ponteButton('🌉 Ligar a ponte neste aparelho', 'btn', ponteEnable);
+        enableBtn.disabled = !ponteState.user || !ponteStore.backupAt || !ponteStore.dryRunAt;
+        if (enableBtn.disabled) enableBtn.title = 'Conecte a ponte, faça o backup e o ensaio primeiro.';
+        wrap.appendChild(enableBtn);
+      } else {
+        wrap.appendChild(ponteButton('☁ Sincronizar a ponte agora', 'btn', async () => {
+          await pontePullAll().catch(() => {});
+          const counts = await ponteSyncNow('manual');
+          if (counts) ponteToast('🌉 Ponte sincronizada.');
+          ponteRefreshPanel();
+        }));
+        if (ponteStore.pendingDeletes.length) {
+          wrap.appendChild(ponteButton('🗑️ Confirmar as ' + ponteStore.pendingDeletes.length + ' exclusões pendentes', 'btn btn-light', async () => {
+            const ok = confirm('Confirmar que essas notas foram excluídas de verdade aqui? Elas sairão também dos outros cadernos.');
+            if (ok) await ponteSyncNow('exclusoes-confirmadas', true);
+            ponteRefreshPanel();
+          }));
+        }
+        wrap.appendChild(ponteButton(
+          ponteState.configEnabled ? '⏸️ Pausar a ponte em todos os cadernos' : '▶️ Retomar a ponte em todos os cadernos',
+          'btn btn-light', async () => {
+            try {
+              await ponteBackend().setConfig(!ponteState.configEnabled);
+              ponteToast(ponteState.configEnabled ? 'Ponte pausada em todos os cadernos.' : 'Ponte retomada em todos os cadernos.');
+            } catch (e) { ponteToast('⚠️ ' + ponteErrorText(e)); }
+            ponteRefreshPanel();
+          }));
+        wrap.appendChild(ponteButton('Desligar a ponte neste aparelho', 'btn btn-light', ponteDisable));
+      }
+      if (ponteState.user) {
+        wrap.appendChild(ponteButton('Desconectar a ponte neste aparelho', 'btn btn-light', ponteDisconnect));
+      }
+    }
+    function ponteRefreshPanel() {
+      const wrap = document.getElementById('ponte-panel-body');
+      if (wrap) ponteRenderPanel(wrap);
+    }
+    function openPontePanel() {
+      if (!appUnlocked) { ponteToast('Desbloqueie o Aponta com o PIN primeiro.'); return; }
+      ponteStartAuthWatch();
+      ponteRefreshPanel();
+      openModal('ponte-modal');
+    }
+    function initPonte() {
+      ponteStartAuthWatch();
+      ponteMaybeStart();
+      // Envio com respiro: a conferência periódica agenda uma sincronização
+      // (o hash decide o que realmente mudou; nada grava à toa).
+      setInterval(() => {
+        if (ponteStore.enabled && ponteState.user && appUnlocked && !ponteState.applying) {
+          if (ponteState.pullPending) pontePullAll().catch(() => {});
+          ponteScheduleSync('rotina');
+        }
+      }, 20000);
+    }
+    document.addEventListener('DOMContentLoaded', initPonte);
+
+    /* Superfície pequena para teste isolado e diagnóstico. */
+    window.ApontaPonte = {
+      openPanel: openPontePanel,
+      status: ponteStatusText,
+      syncNow: () => ponteSyncNow('teste'),
+      pullAll: pontePullAll,
+      dryRun: ponteDryRun,
+      store: () => JSON.parse(JSON.stringify(ponteStore)),
+      _tx: { putNote: ponteTxPutNote, deleteNote: ponteTxDeleteNote, putBook: ponteTxPutBook },
+      _hash: ponteContentHash
+    };
 
     /* Atualização PWA (Service Worker) */
     function applyPwaUpdate() {
