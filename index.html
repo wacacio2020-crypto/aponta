@@ -3520,6 +3520,65 @@ body.theme-100 {
       details.more-tools>summary{padding:8px 8px;font-size:13.5px;white-space:nowrap}
       .sidebar-bottom .lock-row .btn{white-space:nowrap;font-size:12.5px}
     }
+
+    /* === v29: barra de formatação rolável de lado (espírito NotaViva) ===
+       Essencial primeiro e visível; o restante mora na mesma fileira,
+       revelado arrastando, com a roda do mouse ou pelas setinhas ‹ ›.
+       Setinhas só aparecem quando há botão escondido naquela direção.
+       Cores só por variáveis do tema: harmoniza nos 100 temas. */
+    .toolbar{position:relative;flex-wrap:nowrap;overflow:hidden;padding:0;gap:0}
+    .toolbar-scroll{display:flex;align-items:center;gap:4px;flex:1 1 auto;min-width:0;
+      overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;padding:8px 14px;
+      scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;cursor:grab}
+    .toolbar-scroll::-webkit-scrollbar{display:none}
+    .toolbar-scroll>*{flex:none}
+    .toolbar-scroll .tool-btn{white-space:nowrap;line-height:1.2;min-height:34px}
+    .toolbar-scroll:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+    .toolbar-scroll.dragging{cursor:grabbing;user-select:none}
+    .toolbar-scroll.dragging *{cursor:grabbing!important}
+    .toolbar-sep{width:1px;height:20px;background:var(--border);margin:0 2px}
+    .toolbar-arrow{position:absolute;top:0;bottom:0;width:32px;z-index:6;display:none;
+      align-items:center;border:0;padding:0;background:transparent;cursor:pointer;
+      color:var(--primary-text);font-size:24px;font-weight:800;line-height:1;font-family:inherit}
+    .toolbar-arrow-left{left:0;justify-content:flex-start;padding-left:5px;
+      background:linear-gradient(to right,var(--bg-surface) 58%,transparent)}
+    .toolbar-arrow-right{right:0;justify-content:flex-end;padding-right:5px;
+      background:linear-gradient(to left,var(--bg-surface) 58%,transparent)}
+    .toolbar.can-left .toolbar-arrow-left{display:flex}
+    .toolbar.can-right .toolbar-arrow-right{display:flex}
+    .toolbar-arrow:hover{color:var(--primary)}
+    .toolbar-arrow:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+    body.simple-mode .toolbar-extra,body.simple-mode .toolbar-sep,body.simple-mode .sync-pill{display:none!important}
+    @media (max-width:900px){
+      .toolbar{padding:0}
+      .toolbar-scroll{padding:6px 6px;gap:2px}
+      .toolbar-scroll .tool-btn{padding:6px 5px;min-height:36px;font-size:12px}
+      .toolbar-scroll .text-size{width:48px;min-height:36px;padding-left:5px}
+      .toolbar-scroll .mobile-back-btn{order:0}
+      .toolbar-arrow{width:28px;font-size:22px}
+    }
+
+    /* === v30: nota existente abre em leitura; bloqueio padrão de 1 min ===
+       O botão Habilitar/Concluir edição fica fixo no topo, fora da parte
+       rolável da barra, sempre visível. Cores só por variáveis do tema. */
+    .edit-toggle-btn{flex:none;margin:6px 2px 6px 10px;padding:7px 12px;min-height:36px;
+      border:1px solid var(--accent-border);border-radius:9px;background:var(--accent-soft);
+      color:var(--primary-text);font:inherit;font-size:12.5px;font-weight:700;
+      white-space:nowrap;cursor:pointer}
+    .edit-toggle-btn:hover{border-color:var(--primary)}
+    .edit-toggle-btn.editing{background:var(--primary-btn);border-color:var(--primary-btn);color:var(--on-primary)}
+    .edit-toggle-btn.editing:hover{background:var(--primary-btn-hover)}
+    .edit-toggle-btn:disabled{opacity:.5;cursor:not-allowed}
+    .edit-toggle-btn:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+    .toolbar-arrow-left{left:var(--edit-toggle-w,0px)}
+    .toolbar-scroll .tool-btn:disabled,.toolbar-scroll .text-size:disabled,
+    #attachments-grid .tool-btn:disabled{opacity:.42;cursor:not-allowed}
+    body.note-reading #editor-content,body.note-reading #note-title{cursor:default}
+    .editor-container .meta-bar input:disabled,.editor-container .meta-bar select:disabled,
+    .editor-container .meta-bar button:disabled{opacity:.65;cursor:not-allowed}
+    @media (max-width:900px){
+      .edit-toggle-btn{margin:5px 0 5px 6px;padding:6px 8px;min-height:36px;font-size:12px}
+    }
   </style>
 </head>
 <body>
@@ -3710,7 +3769,10 @@ body.theme-100 {
   <!-- Coluna 3: Editor + Leitor Integrado -->
   <main class="editor-panel" id="editor-panel" ondragover="handleEditorDragOver(event)" ondragleave="handleEditorDragLeave(event)" ondrop="handleEditorDrop(event)">
     <div class="drop-hint-banner">📥 Solte os arquivos aqui para anexar à nota (até 100 KB na nota; maior vai para o Google Drive)</div>
-    <div class="toolbar">
+    <div class="toolbar" id="toolbar">
+      <button class="toolbar-arrow toolbar-arrow-left" type="button" aria-label="Rolar a barra para a esquerda" title="Ver botões anteriores">‹</button>
+      <button class="edit-toggle-btn" id="edit-toggle-btn" type="button" onclick="toggleNoteEditing()" title="Nota em leitura: toque para habilitar a edição" aria-pressed="false">✏️ Habilitar edição</button>
+      <div class="toolbar-scroll" id="toolbar-scroll" role="toolbar" aria-label="Barra de formatação. Arraste, use a roda do mouse ou as setinhas para ver mais botões." tabindex="0">
       <select id="sel-text-size" class="text-size" title="Tamanho da letra" aria-label="Tamanho da letra">
         <option value="" hidden></option>
         <option value="8">8</option><option value="9">9</option><option value="10">10</option>
@@ -3722,20 +3784,31 @@ body.theme-100 {
         <option value="64">64</option><option value="72">72</option>
       </select>
       <button class="tool-btn mobile-back-btn" onclick="document.body.classList.remove('mobile-editing')" title="Voltar para a lista de notas" aria-label="Voltar para a lista de notas">←<span class="hide-mobile"> Notas</span></button>
-      <button class="tool-btn tool-hide-mobile" id="focus-mode-btn" onclick="toggleFocusMode()" title="Modo Foco (Ctrl+Shift+E)">⛶</button>
-      <button class="tool-btn" onclick="execCmd('bold')" title="Negrito"><b>B</b></button>
-      <button class="tool-btn" onclick="execCmd('italic')" title="Itálico"><i>I</i></button>
-      <button class="tool-btn tool-hide-mobile" onclick="execCmd('underline')" title="Sublinhado"><u>U</u></button>
-      <button class="tool-btn tool-hide-mobile" onclick="execCmd('insertUnorderedList')" title="Lista">•</button>
-      <button class="tool-btn tool-hide-mobile" onclick="execCmd('insertOrderedList')" title="Lista numerada">1.</button>
-      <button class="tool-btn tool-hide-mobile" onclick="insertTodo()" title="Checklist / tarefa">☑</button>
+      <button class="tool-btn" onclick="execCmd('bold')" title="Negrito" aria-label="Negrito"><b>B</b></button>
+      <button class="tool-btn" onclick="execCmd('italic')" title="Itálico" aria-label="Itálico"><i>I</i></button>
       <button class="tool-btn tool-btn-drive" onclick="triggerDriveUpload()" title="Anexar arquivo: até 100 KB fica na nota; maior vai para o seu Google Drive" aria-label="Anexar arquivo">📎 Anexar</button>
-      <div class="menu-wrap"><button class="tool-btn" type="button" onclick="toggleDropdown(event,this)" title="Inserir na nota">Inserir ▾</button><div class="dropdown"><button class="tool-btn" onclick="insertTableBlock()" title="Inserir tabela">▦ Tabela</button><button class="tool-btn" onclick="insertCalloutBlock()" title="Inserir destaque">💡 Destaque</button><button class="tool-btn" onclick="insertCodeBlock()" title="Inserir bloco de código">&lt;/&gt; Código</button><button class="tool-btn" onclick="insertEmojiBlock()" title="Inserir emoji">😀 Emoji</button><button class="tool-btn" onclick="insertHorizontalRule()" title="Inserir linha divisória">— Linha</button><button class="tool-btn" onclick="insertTextLink()" title="Inserir link no texto">🌐 Link</button><button class="tool-btn" onclick="insertDateTime()" title="Inserir data e hora atual">🕒 Data/Hora</button><button class="tool-btn" onclick="insertExpandableBlock()" title="Bloco expansível">▸ Expandir</button><button class="tool-btn" onclick="openSlashBlocks()" title="Menu de blocos">/ Blocos</button><div class="menu-sep"></div><button class="tool-btn" onclick="openModal('link-media-modal')" title="Vincular arquivo já existente no Google Drive ou URL">🔗 Link Mídia/Drive</button><button class="tool-btn" onclick="openDrawing()" title="Desenhar à mão">✏️ Desenhar</button><button class="tool-btn" onclick="toggleAudioRecording()" id="record-audio-btn" title="Gravar áudio na nota">🎙️ Gravar</button></div></div>
-      <div class="menu-wrap"><button class="tool-btn" type="button" onclick="toggleDropdown(event,this)" title="Mais formatação">Mais ▾</button><div class="dropdown"><button class="tool-btn" onclick="execCmd('formatBlock', 'h1')" title="Título 1">Título 1</button><button class="tool-btn" onclick="execCmd('formatBlock', 'h2')" title="Título 2">Título 2</button><button class="tool-btn" onclick="execCmd('formatBlock', 'h3')" title="Título 3">Título 3</button><div class="menu-sep"></div><button class="tool-btn mobile-only-format" onclick="execCmd('underline')" title="Sublinhado"><u>U</u>&nbsp;Sublinhado</button><button class="tool-btn mobile-only-format" onclick="execCmd('insertUnorderedList')" title="Lista">•&nbsp;Lista</button><button class="tool-btn mobile-only-format" onclick="execCmd('insertOrderedList')" title="Lista numerada">1.&nbsp;Lista numerada</button><button class="tool-btn mobile-only-format" onclick="insertTodo()" title="Checklist / tarefa">☑&nbsp;Tarefa</button><button class="tool-btn mobile-only-format" onclick="toggleFocusMode()" title="Modo Foco">⛶&nbsp;Modo Foco</button><div class="menu-sep mobile-only-format"></div><button class="tool-btn" onclick="execCmd('strikeThrough')" title="Riscado"><s>S</s></button><button class="tool-btn" onclick="highlightSelection()" title="Marcar texto">🖍️ Marca</button><button class="tool-btn" onclick="execCmd('removeFormat')" title="Limpar formatação">🧹 Limpar</button><button class="tool-btn" onclick="execCmd('formatBlock', 'blockquote')" title="Citação">❝ Citar</button><button class="tool-btn" onclick="cycleAlignment()" title="Alinhar texto">↔ Alinhar</button><button class="tool-btn" onclick="cycleTextColor()" title="Cor do texto">🎨 Cor texto</button><button class="tool-btn" onclick="execCmd('subscript');saveCurrentNote()" title="Subscrito">x₂</button><button class="tool-btn" onclick="execCmd('superscript');saveCurrentNote()" title="Sobrescrito">x²</button><div class="menu-sep"></div><button class="tool-btn" onclick="openFindReplace()" title="Localizar e substituir nesta nota">🔍 Buscar</button><button class="tool-btn" onclick="speakCurrentNote()" title="Ouvir a nota">🔊 Ouvir</button><button class="tool-btn" onclick="dictateIntoNote()" title="Ditar por voz">🎤 Ditar</button></div></div>
+      <div class="menu-wrap insert-menu-wrap"><button class="tool-btn" type="button" onclick="toggleDropdown(event,this)" title="Inserir na nota">Inserir ▾</button><div class="dropdown"><button class="tool-btn" onclick="insertTableBlock()" title="Inserir tabela">▦ Tabela</button><button class="tool-btn" onclick="insertCalloutBlock()" title="Inserir destaque">💡 Destaque</button><button class="tool-btn" onclick="insertCodeBlock()" title="Inserir bloco de código">&lt;/&gt; Código</button><button class="tool-btn" onclick="insertEmojiBlock()" title="Inserir emoji">😀 Emoji</button><button class="tool-btn" onclick="insertHorizontalRule()" title="Inserir linha divisória">— Linha</button><button class="tool-btn" onclick="insertTextLink()" title="Inserir link no texto">🌐 Link</button><button class="tool-btn" onclick="insertDateTime()" title="Inserir data e hora atual">🕒 Data/Hora</button><button class="tool-btn" onclick="insertExpandableBlock()" title="Bloco expansível">▸ Expandir</button><button class="tool-btn" onclick="openSlashBlocks()" title="Menu de blocos">/ Blocos</button><div class="menu-sep"></div><button class="tool-btn" onclick="openModal('link-media-modal')" title="Vincular arquivo já existente no Google Drive ou URL">🔗 Link Mídia/Drive</button><button class="tool-btn" onclick="openDrawing()" title="Desenhar à mão">✏️ Desenhar</button><button class="tool-btn" onclick="toggleAudioRecording()" id="record-audio-btn" title="Gravar áudio na nota">🎙️ Gravar</button></div></div>
+      <div class="menu-wrap more-menu-wrap"><button class="tool-btn" type="button" onclick="toggleDropdown(event,this)" title="Mais formatação">Mais ▾</button><div class="dropdown"><button class="tool-btn" onclick="execCmd('formatBlock', 'h1')" title="Título 1">Título 1</button><button class="tool-btn" onclick="execCmd('formatBlock', 'h2')" title="Título 2">Título 2</button><button class="tool-btn" onclick="execCmd('formatBlock', 'h3')" title="Título 3">Título 3</button><div class="menu-sep"></div><button class="tool-btn mobile-only-format" onclick="execCmd('underline')" title="Sublinhado"><u>U</u>&nbsp;Sublinhado</button><button class="tool-btn mobile-only-format" onclick="execCmd('insertUnorderedList')" title="Lista">•&nbsp;Lista</button><button class="tool-btn mobile-only-format" onclick="execCmd('insertOrderedList')" title="Lista numerada">1.&nbsp;Lista numerada</button><button class="tool-btn mobile-only-format" onclick="insertTodo()" title="Checklist / tarefa">☑&nbsp;Tarefa</button><button class="tool-btn mobile-only-format" onclick="toggleFocusMode()" title="Modo Foco">⛶&nbsp;Modo Foco</button><div class="menu-sep mobile-only-format"></div><button class="tool-btn" onclick="execCmd('strikeThrough')" title="Riscado"><s>S</s></button><button class="tool-btn" onclick="highlightSelection()" title="Marcar texto">🖍️ Marca</button><button class="tool-btn" onclick="execCmd('removeFormat')" title="Limpar formatação">🧹 Limpar</button><button class="tool-btn" onclick="execCmd('formatBlock', 'blockquote')" title="Citação">❝ Citar</button><button class="tool-btn" onclick="cycleAlignment()" title="Alinhar texto">↔ Alinhar</button><button class="tool-btn" onclick="cycleTextColor()" title="Cor do texto">🎨 Cor texto</button><button class="tool-btn" onclick="execCmd('subscript');saveCurrentNote()" title="Subscrito">x₂</button><button class="tool-btn" onclick="execCmd('superscript');saveCurrentNote()" title="Sobrescrito">x²</button><div class="menu-sep"></div><button class="tool-btn" onclick="openFindReplace()" title="Localizar e substituir nesta nota">🔍 Buscar</button><button class="tool-btn" onclick="speakCurrentNote()" title="Ouvir a nota">🔊 Ouvir</button><button class="tool-btn" onclick="dictateIntoNote()" title="Ditar por voz">🎤 Ditar</button></div></div>
+      <div class="menu-wrap nota-menu-wrap"><button class="tool-btn" type="button" onclick="toggleDropdown(event,this)" title="Ações da nota">⋯ Nota</button><div class="dropdown right nota-menu"><div class="menu-label">Nota</div><button class="tool-btn" id="reminder-btn" onclick="openReminderModal()" title="Lembrete desta nota">⏰ Lembrete</button><button class="tool-btn" id="note-protect-btn" onclick="toggleCurrentNoteProtection()" title="Pedir PIN ou biometria de novo para abrir esta nota">🔐 Proteger nota</button><button class="tool-btn" onclick="duplicateCurrentNote()" title="Duplicar esta nota">📋 Duplicar</button><button class="tool-btn" onclick="copyPlainTextNote()" title="Copiar texto limpo da nota">📄 Copiar Texto</button><button class="tool-btn" onclick="splitCurrentNote()" title="Dividir esta nota em notas novas pelos títulos H1/H2">✂️ Dividir</button><button class="tool-btn" onclick="reorderChecklist()" title="Mover tarefas concluídas para o fim">☑ Organizar tarefas</button><div class="menu-sep"></div><div class="menu-label">Ver</div><button class="tool-btn" onclick="openNoteOutline()" title="Índice dos títulos desta nota">📑 Índice</button><button class="tool-btn" id="note-connections-btn" onclick="openNoteConnections()" title="Ligações [[Título]] e notas que apontam para esta">🔗 Ligações</button><button class="tool-btn" id="note-links-audit-btn" onclick="openNoteLinksAudit()" title="Conferir links repetidos, inseguros ou malformados">🩺 Links</button><button class="tool-btn" onclick="openNoteHistory()" title="Versões anteriores desta nota neste aparelho">🕘 Histórico</button><button class="tool-btn" onclick="openPresentation()" title="Apresentar a nota por seções (títulos H1/H2)">🖥️ Apresentar</button><button class="tool-btn" onclick="openPomodoro()" title="Temporizador de foco ligado a esta nota">🍅 Foco 25</button><div class="menu-sep"></div><div class="menu-label">Exportar</div><button class="tool-btn" onclick="exportCurrentNoteMarkdown()" title="Baixar nota como Markdown (.md)">⬇️ .MD</button><button class="tool-btn" onclick="exportCurrentNoteHtml()" title="Baixar nota como página HTML que abre offline">🌐 HTML</button><button class="tool-btn" onclick="window.print()" title="Imprimir ou Salvar como PDF">🖨️ PDF</button><div class="menu-sep"></div><button class="tool-btn" onclick="forceSyncNow()" title="Sincronizar agora com a nuvem">🔄 Sincronizar</button><button class="tool-btn" id="quick-lock-btn" onclick="lockNow('Bloqueado manualmente. Digite seu PIN para voltar.')" title="Bloquear agora">🔒 Bloquear</button><div class="menu-sep"></div><button class="btn" id="restore-note-btn" style="display:none;" onclick="restoreCurrentNote()" title="Restaurar nota da lixeira">♻️ Restaurar</button><button class="btn btn-danger-soft" id="delete-note-btn" onclick="deleteCurrentNote()" title="Mover para lixeira">🗑️ Lixeira</button></div></div>
+      <span class="sync-pill" id="sync-status">● Google não conectado</span>
+      <span class="toolbar-sep" aria-hidden="true"></span>
+      <button class="tool-btn toolbar-extra" onclick="execCmd('underline')" title="Sublinhado" aria-label="Sublinhado"><u>U</u></button>
+      <button class="tool-btn toolbar-extra" onclick="execCmd('insertUnorderedList')" title="Lista" aria-label="Lista">• Lista</button>
+      <button class="tool-btn toolbar-extra" onclick="execCmd('insertOrderedList')" title="Lista numerada" aria-label="Lista numerada">1. Lista</button>
+      <button class="tool-btn toolbar-extra" onclick="insertTodo()" title="Checklist / tarefa" aria-label="Tarefa">☑ Tarefa</button>
+      <button class="tool-btn toolbar-extra" id="focus-mode-btn" onclick="toggleFocusMode()" title="Modo Foco (Ctrl+Shift+E)" aria-label="Modo Foco">⛶ Foco</button>
+      <button class="tool-btn toolbar-extra" onclick="execCmd('strikeThrough')" title="Riscado" aria-label="Riscado"><s>S</s></button>
+      <button class="tool-btn toolbar-extra" onclick="highlightSelection()" title="Marcar texto" aria-label="Marcar texto">🖍️ Marca</button>
+      <button class="tool-btn toolbar-extra" onclick="execCmd('formatBlock', 'blockquote')" title="Citação" aria-label="Citação">❝ Citar</button>
+      <button class="tool-btn toolbar-extra" onclick="cycleAlignment()" title="Alinhar texto" aria-label="Alinhar texto">↔ Alinhar</button>
+      <button class="tool-btn toolbar-extra" onclick="cycleTextColor()" title="Cor do texto" aria-label="Cor do texto">🎨 Cor</button>
+      <button class="tool-btn toolbar-extra" onclick="execCmd('removeFormat')" title="Limpar formatação" aria-label="Limpar formatação">🧹 Limpar</button>
+      <button class="tool-btn toolbar-extra" onclick="openFindReplace()" title="Localizar e substituir nesta nota" aria-label="Buscar na nota">🔍 Buscar</button>
+      <button class="tool-btn toolbar-extra" onclick="speakCurrentNote()" title="Ouvir a nota" aria-label="Ouvir a nota">🔊 Ouvir</button>
+      <button class="tool-btn toolbar-extra" onclick="dictateIntoNote()" title="Ditar por voz" aria-label="Ditar por voz">🎤 Ditar</button>
       <input type="file" id="drive-file-input" style="display:none;" multiple onchange="handleDriveFileSelect(event)">
-      <div class="toolbar-right"><span class="sync-pill" id="sync-status">● Google não conectado</span>
-        <div class="menu-wrap"><button class="tool-btn" type="button" onclick="toggleDropdown(event,this)" title="Ações da nota">⋯ Nota</button><div class="dropdown right nota-menu"><div class="menu-label">Nota</div><button class="tool-btn" id="reminder-btn" onclick="openReminderModal()" title="Lembrete desta nota">⏰ Lembrete</button><button class="tool-btn" id="note-protect-btn" onclick="toggleCurrentNoteProtection()" title="Pedir PIN ou biometria de novo para abrir esta nota">🔐 Proteger nota</button><button class="tool-btn" onclick="duplicateCurrentNote()" title="Duplicar esta nota">📋 Duplicar</button><button class="tool-btn" onclick="copyPlainTextNote()" title="Copiar texto limpo da nota">📄 Copiar Texto</button><button class="tool-btn" onclick="splitCurrentNote()" title="Dividir esta nota em notas novas pelos títulos H1/H2">✂️ Dividir</button><button class="tool-btn" onclick="reorderChecklist()" title="Mover tarefas concluídas para o fim">☑ Organizar tarefas</button><div class="menu-sep"></div><div class="menu-label">Ver</div><button class="tool-btn" onclick="openNoteOutline()" title="Índice dos títulos desta nota">📑 Índice</button><button class="tool-btn" id="note-connections-btn" onclick="openNoteConnections()" title="Ligações [[Título]] e notas que apontam para esta">🔗 Ligações</button><button class="tool-btn" id="note-links-audit-btn" onclick="openNoteLinksAudit()" title="Conferir links repetidos, inseguros ou malformados">🩺 Links</button><button class="tool-btn" onclick="openNoteHistory()" title="Versões anteriores desta nota neste aparelho">🕘 Histórico</button><button class="tool-btn" onclick="openPresentation()" title="Apresentar a nota por seções (títulos H1/H2)">🖥️ Apresentar</button><button class="tool-btn" onclick="openPomodoro()" title="Temporizador de foco ligado a esta nota">🍅 Foco 25</button><div class="menu-sep"></div><div class="menu-label">Exportar</div><button class="tool-btn" onclick="exportCurrentNoteMarkdown()" title="Baixar nota como Markdown (.md)">⬇️ .MD</button><button class="tool-btn" onclick="exportCurrentNoteHtml()" title="Baixar nota como página HTML que abre offline">🌐 HTML</button><button class="tool-btn" onclick="window.print()" title="Imprimir ou Salvar como PDF">🖨️ PDF</button><div class="menu-sep"></div><button class="tool-btn" onclick="forceSyncNow()" title="Sincronizar agora com a nuvem">🔄 Sincronizar</button><button class="tool-btn" id="quick-lock-btn" onclick="lockNow('Bloqueado manualmente. Digite seu PIN para voltar.')" title="Bloquear agora">🔒 Bloquear</button><div class="menu-sep"></div><button class="btn" id="restore-note-btn" style="display:none;" onclick="restoreCurrentNote()" title="Restaurar nota da lixeira">♻️ Restaurar</button><button class="btn btn-danger-soft" id="delete-note-btn" onclick="deleteCurrentNote()" title="Mover para lixeira">🗑️ Lixeira</button></div></div>
       </div>
+      <button class="toolbar-arrow toolbar-arrow-right" type="button" aria-label="Rolar a barra para a direita" title="Ver mais botões">›</button>
     </div>
 
     <div class="trash-banner" id="trash-banner">
@@ -3747,7 +3820,7 @@ body.theme-100 {
     </div>
 
     <div class="editor-container">
-      <input type="text" id="note-title" placeholder="Título da sua nota..." oninput="saveCurrentNote()">
+      <input type="text" id="note-title" placeholder="Título da sua nota..." readonly oninput="saveCurrentNote()">
 
       <div class="meta-bar">
         <span>Caderno:</span>
@@ -3807,7 +3880,7 @@ body.theme-100 {
         <div class="attachments-grid" id="attachments-grid"></div>
       </div>
 
-      <div id="editor-content" contenteditable="true" oninput="saveCurrentNote()"></div>
+      <div id="editor-content" contenteditable="false" aria-readonly="true" oninput="saveCurrentNote()"></div>
     </div>
 
     <div class="editor-statusbar">
@@ -3923,7 +3996,7 @@ body.theme-100 {
       <label>Bloqueio automático por inatividade:</label>
       <select id="inactivity-timeout-select">
         <option value="0">Desativado</option>
-        <option value="1">1 minuto</option>
+        <option value="1">1 minuto (padrão)</option>
         <option value="2">2 minutos</option>
         <option value="5">5 minutos</option>
         <option value="10">10 minutos</option>
@@ -4216,6 +4289,11 @@ body.theme-100 {
     let lockTimer = null;
     let inactivityTimerId = null;
     let inactivityMonitorReady = false;
+    // Nota existente abre sempre em leitura (reabrir, desbloquear, voltar ou
+    // trocar de nota); só a nota recém-criada nasce editando. Este estado é
+    // só da tela neste aparelho: não entra na nota, não sincroniza e não
+    // viaja pela ponte.
+    let noteEditing = false;
     const ALLOWED_EMAIL = 'wacacio2020@gmail.com';
     const DEFAULT_GOOGLE_CLIENT_ID = '115941660946-2508iai80hbcttdc28rc787mhfdkbp8e.apps.googleusercontent.com';
     const DEFAULT_FIREBASE_CONFIG = {
@@ -4229,6 +4307,8 @@ body.theme-100 {
 
     window.onload = async () => {
       applySavedTheme();
+      migrateInactivityDefault();
+      applyNoteEditMode();
       await migratePlainPin();
       setupInactivityMonitor();
       setupKeyboardShortcuts();
@@ -4255,7 +4335,104 @@ body.theme-100 {
       else clearEditorUI();
     }
 
+    function canEditCurrentNote() {
+      const note = notes.find(n => n.id === currentNoteId);
+      return Boolean(noteEditing && note && !note.trashed && !isNoteLocked(note));
+    }
+    // Aplica leitura/edição na tela: em leitura, corpo, título, dados da
+    // nota, formatação e anexos travam; voltar, Foco, Ouvir e o menu
+    // ⋯ Nota continuam funcionando sem destravar a edição.
+    function applyNoteEditMode() {
+      const note = notes.find(n => n.id === currentNoteId);
+      const editing = canEditCurrentNote();
+      if (!editing) noteEditing = false;
+      document.body.classList.toggle('note-reading', !editing);
+      document.body.classList.toggle('note-editing', editing);
+      const editor = document.getElementById('editor-content');
+      const title = document.getElementById('note-title');
+      if (editor) {
+        editor.contentEditable = editing ? 'true' : 'false';
+        editor.setAttribute('aria-readonly', String(!editing));
+        editor.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.disabled = !editing; });
+      }
+      if (title) title.readOnly = !editing;
+      ['note-notebook', 'note-tags', 'note-priority', 'note-status', 'note-due',
+       'note-recurrence', 'note-word-goal', 'note-color'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = !editing;
+      });
+      document.querySelectorAll('.editor-container .meta-bar button').forEach(b => { b.disabled = !editing; });
+      document.querySelectorAll('#toolbar-scroll button, #toolbar-scroll select, #toolbar-scroll input').forEach(el => {
+        const onclick = el.getAttribute('onclick') || '';
+        const allowed = el.classList.contains('mobile-back-btn')
+          || Boolean(el.closest('.nota-menu-wrap'))
+          || onclick.includes('toggleFocusMode()')
+          || onclick.includes('speakCurrentNote()')
+          || Boolean(el.closest('.more-menu-wrap') && onclick.includes('toggleDropdown'));
+        el.disabled = !editing && !allowed;
+      });
+      document.querySelectorAll('#attachments-grid .att-remove-btn').forEach(b => { b.disabled = !editing; });
+      const btn = document.getElementById('edit-toggle-btn');
+      if (btn) {
+        const unavailable = !note || note.trashed || isNoteLocked(note);
+        btn.disabled = unavailable;
+        btn.textContent = editing ? '✓ Concluir edição' : '✏️ Habilitar edição';
+        btn.classList.toggle('editing', editing);
+        btn.setAttribute('aria-pressed', String(editing));
+        btn.title = unavailable
+          ? (note && note.trashed ? 'Restaure a nota da lixeira para editar' : 'Abra uma nota para editar')
+          : (editing ? 'Salvar e voltar para leitura' : 'Nota em leitura: toque para habilitar a edição');
+        const bar = document.getElementById('toolbar');
+        const measureEditToggle = () => {
+          if (bar && btn.offsetWidth) bar.style.setProperty('--edit-toggle-w', (btn.offsetWidth + 12) + 'px');
+        };
+        measureEditToggle();
+        // No celular o editor pode estar escondido ao aplicar; mede de novo
+        // quando ele aparece, para a setinha ‹ não ficar sobre o botão.
+        requestAnimationFrame(measureEditToggle);
+      }
+    }
+    function setNoteEditing(editing, opts = {}) {
+      const note = notes.find(n => n.id === currentNoteId);
+      if (editing) {
+        if (!note || note.trashed || isNoteLocked(note)) {
+          noteEditing = false;
+          applyNoteEditMode();
+          return false;
+        }
+        noteEditing = true;
+        applyNoteEditMode();
+        if (opts.focus !== false) {
+          const title = document.getElementById('note-title');
+          const editor = document.getElementById('editor-content');
+          if (title && !title.value.trim()) title.focus();
+          else if (editor) {
+            editor.focus();
+            const range = document.createRange();
+            range.selectNodeContents(editor);
+            range.collapse(false);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+          }
+        }
+        return true;
+      }
+      // Concluir (ou bloquear) salva o que está na tela antes de travar.
+      if (noteEditing && canEditCurrentNote()) saveCurrentNote();
+      noteEditing = false;
+      applyNoteEditMode();
+      return true;
+    }
+    function toggleNoteEditing() { return setNoteEditing(!noteEditing); }
+    window.addEventListener('resize', () => {
+      const btn = document.getElementById('edit-toggle-btn');
+      const bar = document.getElementById('toolbar');
+      if (btn && bar && btn.offsetWidth) bar.style.setProperty('--edit-toggle-w', (btn.offsetWidth + 12) + 'px');
+    });
+
     function clearEditorUI() {
+      noteEditing = false;
       document.getElementById('note-title').value = '';
       document.getElementById('editor-content').innerHTML = '';
       document.getElementById('note-tags').value = '';
@@ -4267,6 +4444,7 @@ body.theme-100 {
       updateReminderButton();
       updateNoteProtectButton();
       updateStats('');
+      applyNoteEditMode();
     }
 
     function saveNotebooksMetadata() {
@@ -4325,7 +4503,7 @@ body.theme-100 {
       input.value = '';
       closeModal('notebook-modal');
       renderNotebooks();
-      if (currentNoteId) {
+      if (currentNoteId && canEditCurrentNote()) {
         document.getElementById('note-notebook').value = name;
         saveCurrentNote();
       }
@@ -4372,7 +4550,7 @@ body.theme-100 {
       }
       renderNotebooks();
       renderNotesList();
-      if (currentNoteId) loadNote(currentNoteId);
+      if (currentNoteId) loadNote(currentNoteId, { keepEditing: true });
     }
 
     function deleteNotebook(event, nbIndex) {
@@ -4408,7 +4586,7 @@ body.theme-100 {
         renderNotebooks();
         renderNotesList();
       }
-      if (currentNoteId) loadNote(currentNoteId);
+      if (currentNoteId) loadNote(currentNoteId, { keepEditing: true });
     }
 
     /* Etiquetas (#tags) clicáveis */
@@ -4543,19 +4721,29 @@ body.theme-100 {
       persistNote(newNote);
       renderNotebooks();
       renderTagsCloud();
-      loadNote(newNote.id);
+      loadNote(newNote.id, { editing: true });
       document.body.classList.add('mobile-editing');
       document.getElementById('note-title').focus();
     }
 
-    function loadNote(id) {
+    // Nota existente abre SEMPRE em leitura: ao entrar, desbloquear, voltar
+    // ou trocar de nota. opts.editing é só para a nota recém-criada, que
+    // nasce editando; opts.keepEditing é só para recarga interna da mesma
+    // nota já aberta editando (nuvem/ponte/renomear caderno), para não
+    // fechar a edição no meio da digitação.
+    function loadNote(id, opts = {}) {
       const note = notes.find(n => n.id === id);
       if (!note) return false;
       if (isNoteLocked(note)) {
+        if (noteEditing) setNoteEditing(false);
         if (!currentNoteId || currentNoteId === id) showProtectedEditorGate(note);
+        else applyNoteEditMode();
         openProtectedPinModal({ type: 'open-note', id }, 'Esta nota está protegida. Digite seu PIN ou use a biometria para abrir.');
         return false;
       }
+      const keepEditing = Boolean(opts.keepEditing && noteEditing && currentNoteId === id);
+      if (noteEditing && currentNoteId && currentNoteId !== id && canEditCurrentNote()) saveCurrentNote();
+      noteEditing = Boolean(opts.editing || keepEditing);
       currentNoteId = id;
       closeMediaViewer();
       if (!Array.isArray(note.attachments)) note.attachments = [];
@@ -4590,16 +4778,29 @@ body.theme-100 {
       updateReminderButton();
       updateNoteProtectButton();
       renderNotesList();
+      applyNoteEditMode();
       return true;
     }
 
-    function saveCurrentNote() {
+    function saveCurrentNote(opts = {}) {
       if (!currentNoteId) return;
       const note = notes.find(n => n.id === currentNoteId);
       if (!note || isNoteLocked(note)) return;
+      // Em leitura nada da tela grava na nota. opts.force é só para ação
+      // explícita do menu ⋯ Nota (organizar tarefas), que continua valendo
+      // sem destravar a edição.
+      if (!opts.force && !canEditCurrentNote()) return;
 
       note.title = document.getElementById('note-title').value;
-      note.content = document.getElementById('editor-content').innerHTML;
+      let contentHtml = document.getElementById('editor-content').innerHTML;
+      if (contentHtml.includes('disabled')) {
+        // Tarefas travadas em leitura não levam o "disabled" para a nota salva.
+        const tmp = document.createElement('div');
+        tmp.innerHTML = contentHtml;
+        tmp.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.removeAttribute('disabled'));
+        contentHtml = tmp.innerHTML;
+      }
+      note.content = contentHtml;
       note.notebook = document.getElementById('note-notebook').value;
       note.tags = document.getElementById('note-tags').value;
       const gv=id=>{const e=document.getElementById(id); return e?e.value:'';};
@@ -5137,6 +5338,118 @@ body.theme-100 {
       if (dd && openDropdownBtn) positionDropdown(openDropdownBtn, dd);
     }, true);
 
+    /* === v29: barra de formatação rolável de lado ===
+       Arrastar com o mouse, roda do mouse rolando de lado, setinhas
+       ‹ › só quando há botão escondido naquela direção. No celular o
+       dedo rola nativamente (overflow-x). Não mexe em PIN, Google,
+       ponte nem nos menus: rolar a barra fecha o menu aberto para ele
+       não ficar flutuando longe do botão. */
+    (function initToolbarScroll() {
+      const bar = document.getElementById('toolbar');
+      const sc = document.getElementById('toolbar-scroll');
+      if (!bar || !sc) return;
+      const arrowLeft = bar.querySelector('.toolbar-arrow-left');
+      const arrowRight = bar.querySelector('.toolbar-arrow-right');
+      let raf = 0;
+      function updateArrows() {
+        raf = 0;
+        const max = sc.scrollWidth - sc.clientWidth;
+        const canLeft = sc.scrollLeft > 2;
+        const canRight = sc.scrollLeft < max - 2;
+        bar.classList.toggle('can-left', canLeft);
+        bar.classList.toggle('can-right', canRight);
+        arrowLeft.tabIndex = canLeft ? 0 : -1;
+        arrowRight.tabIndex = canRight ? 0 : -1;
+        arrowLeft.setAttribute('aria-hidden', canLeft ? 'false' : 'true');
+        arrowRight.setAttribute('aria-hidden', canRight ? 'false' : 'true');
+      }
+      function scheduleArrows() {
+        if (!raf) raf = requestAnimationFrame(updateArrows);
+      }
+      sc.addEventListener('scroll', () => {
+        scheduleArrows();
+        if (document.querySelector('.dropdown.open')) closeDropdowns();
+      }, { passive: true });
+      window.addEventListener('resize', scheduleArrows);
+      if ('ResizeObserver' in window) new ResizeObserver(scheduleArrows).observe(sc);
+      // Girar o aparelho / cruzar o tamanho do celular: volta ao começo,
+      // para o essencial nunca nascer escondido.
+      const mobileMq = window.matchMedia('(max-width: 900px)');
+      const onMqChange = () => { sc.scrollLeft = 0; scheduleArrows(); };
+      if (mobileMq.addEventListener) mobileMq.addEventListener('change', onMqChange);
+      function scrollBarBy(dir) {
+        sc.scrollBy({ left: dir * Math.max(180, sc.clientWidth * 0.65), behavior: 'smooth' });
+      }
+      arrowLeft.addEventListener('click', () => scrollBarBy(-1));
+      arrowRight.addEventListener('click', () => scrollBarBy(1));
+      // Roda do mouse sobre a barra rola de lado; no fim da fileira,
+      // devolve a roda para a página/editor.
+      sc.addEventListener('wheel', (e) => {
+        if (e.ctrlKey) return;
+        const raw = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (!raw) return;
+        const unit = e.deltaMode === 1 ? 16 : (e.deltaMode === 2 ? sc.clientWidth : 1);
+        const max = sc.scrollWidth - sc.clientWidth;
+        const target = Math.max(0, Math.min(max, sc.scrollLeft + raw * unit));
+        if (target !== sc.scrollLeft) {
+          e.preventDefault();
+          sc.scrollLeft = target;
+        }
+      }, { passive: false });
+      // Arrastar com o mouse rola a fileira; clique curto continua clique.
+      let drag = null;
+      let suppressClick = false;
+      sc.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch' || e.button !== 0) return; // dedo: rolagem nativa
+        if (e.target.closest('select, input, textarea, .dropdown')) return;
+        drag = { id: e.pointerId, startX: e.clientX, startScroll: sc.scrollLeft, moved: false };
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const dx = e.clientX - drag.startX;
+        if (!drag.moved && Math.abs(dx) <= 6) return;
+        if (!drag.moved) {
+          drag.moved = true;
+          sc.classList.add('dragging');
+          try { sc.setPointerCapture(drag.id); } catch (_) {}
+          if (document.querySelector('.dropdown.open')) closeDropdowns();
+        }
+        e.preventDefault();
+        sc.scrollLeft = drag.startScroll - dx;
+      });
+      function endDrag(e) {
+        if (!drag || (e && e.pointerId !== drag.id)) return;
+        if (drag.moved) {
+          suppressClick = true;
+          setTimeout(() => { suppressClick = false; }, 350);
+        }
+        drag = null;
+        sc.classList.remove('dragging');
+        scheduleArrows();
+      }
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+      sc.addEventListener('click', (e) => {
+        if (!suppressClick) return;
+        suppressClick = false;
+        e.preventDefault();
+        e.stopPropagation();
+      }, true);
+      sc.addEventListener('dragstart', (e) => e.preventDefault());
+      // Teclado: com a barra focada, setas rolam a fileira.
+      sc.addEventListener('keydown', (e) => {
+        if (e.target !== sc) return;
+        if (e.key === 'ArrowRight') { e.preventDefault(); scrollBarBy(1); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); scrollBarBy(-1); }
+        else if (e.key === 'Home') { e.preventDefault(); sc.scrollTo({ left: 0, behavior: 'smooth' }); }
+        else if (e.key === 'End') { e.preventDefault(); sc.scrollTo({ left: sc.scrollWidth, behavior: 'smooth' }); }
+      });
+      sc.addEventListener('focusin', () => setTimeout(scheduleArrows, 60));
+      updateArrows();
+      window.addEventListener('load', scheduleArrows);
+      setTimeout(scheduleArrows, 600);
+    })();
+
     function updateCounts() {
       const activeNotes = notes.filter(n => !n.trashed && !n.archived);
       document.getElementById('count-all').textContent = activeNotes.length;
@@ -5293,9 +5606,10 @@ body.theme-100 {
       return { done, total: boxes.length };
     }
 
-    // Marcar tarefa guarda o estado na nota (e sincroniza)
+    // Marcar tarefa guarda o estado na nota (e sincroniza); em leitura, não marca.
     document.addEventListener('change', (e) => {
       if (e.target && e.target.matches && e.target.matches('#editor-content input[type="checkbox"]')) {
+        if (!canEditCurrentNote()) { e.target.checked = e.target.hasAttribute('checked'); return; }
         if (e.target.checked) e.target.setAttribute('checked', 'checked');
         else e.target.removeAttribute('checked');
         saveCurrentNote();
@@ -5382,7 +5696,7 @@ body.theme-100 {
       renderTagsCloud();
       renderNotesList();
       updateCounts();
-      loadNote(newNote.id);
+      loadNote(newNote.id, { editing: true });
       document.body.classList.add('mobile-editing');
     }
 
@@ -5390,6 +5704,10 @@ body.theme-100 {
     function handleEditorDragOver(e) {
       e.preventDefault();
       e.stopPropagation();
+      if (!canEditCurrentNote()) {
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'none';
+        return;
+      }
       if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
       document.getElementById('editor-panel').classList.add('drag-over');
     }
@@ -5404,7 +5722,7 @@ body.theme-100 {
       e.preventDefault();
       e.stopPropagation();
       document.getElementById('editor-panel').classList.remove('drag-over');
-      if (!appUnlocked) return;
+      if (!appUnlocked || !canEditCurrentNote()) return;
       if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
         handleDriveFileSelect({ target: { files: e.dataTransfer.files, value: '' } });
       }
@@ -5668,7 +5986,7 @@ body.theme-100 {
       closeModal('quick-capture-modal');
       persistNote(note);
       renderNotebooks(); renderTagsCloud(); renderNotesList(); updateCounts();
-      loadNote(note.id);
+      loadNote(note.id, { editing: true });
       document.body.classList.add('mobile-editing');
     }
 
@@ -5727,7 +6045,7 @@ body.theme-100 {
             currentNoteId = created.id;
             persistNote(created);
             renderNotebooks(); renderTagsCloud(); renderNotesList(); updateCounts();
-            loadNote(created.id);
+            loadNote(created.id, { editing: true });
             document.body.classList.add('mobile-editing');
           }
         });
@@ -6253,6 +6571,7 @@ body.theme-100 {
         isProtected ? 'Digite seu PIN para tirar a proteção extra do caderno ' + name + '.' : 'Digite seu PIN para proteger o caderno ' + name + ' com uma trava extra.');
     }
     function showProtectedEditorGate(note) {
+      noteEditing = false;
       currentNoteId = null;
       closeMediaViewer();
       document.getElementById('note-title').value = '🔒 Nota protegida';
@@ -6266,6 +6585,7 @@ body.theme-100 {
       updateNoteProtectButton();
       updateStats('');
       renderNotesList();
+      applyNoteEditMode();
     }
     function requestOpenProtectedNote(id) {
       const note = notes.find(n => n.id === id);
@@ -6354,7 +6674,7 @@ body.theme-100 {
         return marker;
       });
       markers.forEach((marker, i) => { marker.parentNode.insertBefore(ordered[i], marker); marker.remove(); });
-      saveCurrentNote();
+      saveCurrentNote({ force: true });
       alert(`☑ Tarefas organizadas: ${unchecked.length} pendente(s) no topo, ${checked.length} concluída(s) no fim.`);
     }
     function splitCurrentNote() {
@@ -6457,7 +6777,7 @@ body.theme-100 {
       renderTagsCloud();
       renderNotesList();
       updateCounts();
-      loadNote(copy.id);
+      loadNote(copy.id, { editing: true });
     }
 
     function exportCurrentNoteMarkdown() {
@@ -6569,7 +6889,7 @@ body.theme-100 {
       if (existing) { if (loadNote(existing.id)) document.body.classList.add('mobile-editing'); return; }
       const note = { id: Date.now().toString(), title, content, notebook: notebooks[0] || 'Pessoal', tags: period === 'weekly' ? '#semana' : '#mes', starred: false, pinned: false, trashed: false, attachments: [], order: nextTopOrder(), orderUpdatedAt: new Date().toISOString(), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
       notes.unshift(note); currentNoteId = note.id;
-      persistNote(note); renderNotebooks(); renderNotesList(); updateCounts(); loadNote(note.id);
+      persistNote(note); renderNotebooks(); renderNotesList(); updateCounts(); loadNote(note.id, { editing: true });
       document.body.classList.add('mobile-editing');
     }
     function openAllTasks() {
@@ -6751,6 +7071,7 @@ body.theme-100 {
 
     /* Produtividade no Editor */
     function execCmd(cmd, value = null) {
+      if (!canEditCurrentNote()) return;
       document.getElementById('editor-content').focus();
       document.execCommand(cmd, false, value);
       saveCurrentNote();
@@ -6816,6 +7137,7 @@ body.theme-100 {
         sel.value = String(pt);
       }
       sel.addEventListener('change', () => {
+        if (!canEditCurrentNote()) { refreshTextSize(); return; }
         const pt = Number(sel.value);
         if (!pt) { refreshTextSize(); return; }
         editor.focus();
@@ -6861,24 +7183,28 @@ body.theme-100 {
     })();
 
     function highlightSelection() {
+      if (!canEditCurrentNote()) return;
       document.getElementById('editor-content').focus();
       document.execCommand('hiliteColor', false, '#FEF08A');
       saveCurrentNote();
     }
 
     function insertTodo() {
+      if (!canEditCurrentNote()) return;
       document.getElementById('editor-content').focus();
       document.execCommand('insertHTML', false, '<div class="todo-row"><input type="checkbox"><span>Nova tarefa</span></div>');
       saveCurrentNote();
     }
 
     function insertHorizontalRule() {
+      if (!canEditCurrentNote()) return;
       document.getElementById('editor-content').focus();
       document.execCommand('insertHTML', false, '<hr><p><br></p>');
       saveCurrentNote();
     }
 
     function insertDateTime() {
+      if (!canEditCurrentNote()) return;
       const nowStr = new Date().toLocaleString('pt-BR', {
         day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
       });
@@ -6888,6 +7214,7 @@ body.theme-100 {
     }
 
     function insertTextLink() {
+      if (!canEditCurrentNote()) return;
       const url = prompt('Digite ou cole o endereço do link (https://...):', 'https://');
       if (!url) return;
       const trimmed = url.trim();
@@ -6971,6 +7298,7 @@ body.theme-100 {
     }
     function triggerDriveUpload() {
       if (!currentNoteId) createNewNote();
+      if (!canEditCurrentNote()) return;
       document.getElementById('drive-file-input').click();
     }
     function waitGoogleIdentity() {
@@ -7222,6 +7550,7 @@ body.theme-100 {
 
     function addManualMediaLink() {
       if (!currentNoteId) createNewNote();
+      if (!canEditCurrentNote()) return;
       const nameInput = document.getElementById('link-media-name');
       const urlInput = document.getElementById('link-media-url');
       const url = urlInput.value.trim();
@@ -7292,7 +7621,7 @@ body.theme-100 {
           </div>
           <div class="att-actions">
             <button class="tool-btn" onclick="openMediaViewer(${index})" title="Abrir no leitor integrado">▶</button>
-            <button class="tool-btn" style="color:var(--danger);" onclick="removeAttachment(${index})" title="Remover anexo da nota">✕</button>
+            <button class="tool-btn att-remove-btn" style="color:var(--danger);" onclick="removeAttachment(${index})" title="Remover anexo da nota" ${canEditCurrentNote() ? '' : 'disabled'}>✕</button>
           </div>
         `;
         grid.appendChild(card);
@@ -7301,6 +7630,7 @@ body.theme-100 {
     }
 
     function removeAttachment(index) {
+      if (!canEditCurrentNote()) return;
       const note = notes.find(n => n.id === currentNoteId);
       if (!note || !Array.isArray(note.attachments)) return;
       const att = note.attachments[index];
@@ -7697,7 +8027,7 @@ body.theme-100 {
         note.content = parts.join('');
         note.updatedAt = new Date().toISOString();
         persistNote(note);
-        loadNote(note.id);
+        loadNote(note.id, { editing: true });
         updateCounts();
         return;
       }
@@ -7716,8 +8046,10 @@ body.theme-100 {
       lockMessage('');
       document.getElementById('lock-screen').style.display = 'none';
       appUnlocked = true;
+      noteEditing = false;
       updateLockReminderMask();
       startApp();
+      applyNoteEditMode();
       handleEntryParams();
       checkReminders();
       showPendingConflictNotice();
@@ -7726,6 +8058,9 @@ body.theme-100 {
       resetInactivityTimer();
     }
     function lockNow(reason) {
+      // Bloquear fecha a edição, salvando antes o que está na tela.
+      if (noteEditing) setNoteEditing(false);
+      noteEditing = false;
       appUnlocked = false;
       if (typeof ponteOnLock === 'function') ponteOnLock();
       protectedSessionUnlocked.clear();
@@ -7745,10 +8080,35 @@ body.theme-100 {
       setupLockScreen(reason);
       updateLockReminderMask();
     }
+    // Padrão de fábrica: 1 minuto. Como distinguir escolha de padrão antigo?
+    // Antes o padrão era 5 e salvar o Cofre gravava "5" mesmo sem mexer no
+    // tempo, então um "5" guardado sem marca de escolha é o padrão antigo e
+    // migra para 1. Qualquer outro valor guardado (0, 2, 10...) só existe
+    // se ele escolheu no Cofre: é respeitado e ganha a marca de escolha.
+    // Daqui em diante, salvar no Cofre grava a marca, então até escolher
+    // 5 minutos de novo passa a ser respeitado.
+    function migrateInactivityDefault() {
+      const saved = localStorage.getItem('aponta_inactivity_minutes');
+      const explicit = localStorage.getItem('aponta_inactivity_explicit') === '1';
+      if (saved === null) { localStorage.setItem('aponta_inactivity_minutes', '1'); return; }
+      const minutes = parseInt(saved, 10);
+      if (!Number.isFinite(minutes) || minutes < 0) {
+        localStorage.setItem('aponta_inactivity_minutes', '1');
+        return;
+      }
+      if (minutes !== 5 && !explicit) {
+        localStorage.setItem('aponta_inactivity_explicit', '1');
+        return;
+      }
+      if (minutes === 5 && !explicit) localStorage.setItem('aponta_inactivity_minutes', '1');
+    }
     function inactivityMinutes() {
       const saved = localStorage.getItem('aponta_inactivity_minutes');
-      const minutes = saved === null ? 5 : parseInt(saved, 10);
-      return Number.isFinite(minutes) && minutes >= 0 ? minutes : 5;
+      if (saved === null) return 1;
+      const minutes = parseInt(saved, 10);
+      if (!Number.isFinite(minutes) || minutes < 0) return 1;
+      if (minutes === 5 && localStorage.getItem('aponta_inactivity_explicit') !== '1') return 1;
+      return minutes;
     }
     function resetInactivityTimer() {
       if (inactivityTimerId) { clearTimeout(inactivityTimerId); inactivityTimerId = null; }
@@ -7834,7 +8194,8 @@ body.theme-100 {
         pinChanged = true;
         if (cloudUser) await uploadVerifier(verifier);
       }
-      localStorage.setItem('aponta_inactivity_minutes', String(Number.isFinite(minutes) && minutes >= 0 ? minutes : 5));
+      localStorage.setItem('aponta_inactivity_minutes', String(Number.isFinite(minutes) && minutes >= 0 ? minutes : 1));
+      localStorage.setItem('aponta_inactivity_explicit', '1');
       document.getElementById('new-pin-input').value = '';
       document.getElementById('new-pin-confirm').value = '';
       closeModal('security-modal');
@@ -8752,7 +9113,7 @@ body.theme-100 {
                     remote.reminderUpdatedAt = local.reminderUpdatedAt;
                   }
                   notes[idx] = remote;
-                  if (currentNoteId === remote.id && appUnlocked) loadNote(remote.id);
+                  if (currentNoteId === remote.id && appUnlocked) loadNote(remote.id, { keepEditing: true });
                 } else {
                   if (new Date(remote.orderUpdatedAt || 0) > new Date(local.orderUpdatedAt || 0)) {
                     // So a ordem mudou em outro aparelho: aplica sem mexer no conteudo.
@@ -9012,15 +9373,15 @@ body.theme-100 {
     function openExtraModal(title,desc,html){document.getElementById('extra-modal-title').textContent=title;document.getElementById('extra-modal-desc').textContent=desc||'';document.getElementById('extra-modal-body').innerHTML=html||'';openModal('extra-modal');}
     function openNoteFromExtra(id){closeModal('extra-modal');if(loadNote(id))document.body.classList.add('mobile-editing');}
     function applyNoteColor(note){const ed=document.getElementById('editor-content');if(!ed)return;ed.style.background=(note&&/^#[0-9a-f]{6}$/i.test(note.colorBg||''))?`color-mix(in srgb, ${note.colorBg} 12%, var(--bg-editor))`:'';}
-    function markNoteColorTouched(){const n=notes.find(x=>x.id===currentNoteId);if(n)n._colorTouched=true;saveCurrentNote();}
-    function clearNoteColor(){const n=notes.find(x=>x.id===currentNoteId);if(!n)return;n.colorBg='';n._colorTouched=false;applyNoteColor(n);persistNote(n);renderNotesList();}
-    function advanceDueDate(){const n=notes.find(x=>x.id===currentNoteId);if(!n||!n.dueDate){alert('Escolha um vencimento primeiro.');return;}const d=new Date(n.dueDate+'T12:00:00');const r=n.dueRecurrence||'weekly';if(r==='daily')d.setDate(d.getDate()+1);else if(r==='monthly')d.setMonth(d.getMonth()+1);else d.setDate(d.getDate()+7);n.dueDate=d.toISOString().slice(0,10);document.getElementById('note-due').value=n.dueDate;saveCurrentNote();alert('⏭ Prazo avançado para '+n.dueDate.split('-').reverse().join('/'));}
-    function insertHtmlAtCursor(html){const ed=document.getElementById('editor-content');ed.focus();const before=ed.innerHTML;const ok=document.execCommand('insertHTML',false,html);if(!ok||ed.innerHTML===before)ed.insertAdjacentHTML('beforeend',html);saveCurrentNote();}
+    function markNoteColorTouched(){if(!canEditCurrentNote())return;const n=notes.find(x=>x.id===currentNoteId);if(n)n._colorTouched=true;saveCurrentNote();}
+    function clearNoteColor(){if(!canEditCurrentNote())return;const n=notes.find(x=>x.id===currentNoteId);if(!n)return;n.colorBg='';n._colorTouched=false;applyNoteColor(n);persistNote(n);renderNotesList();}
+    function advanceDueDate(){if(!canEditCurrentNote())return;const n=notes.find(x=>x.id===currentNoteId);if(!n||!n.dueDate){alert('Escolha um vencimento primeiro.');return;}const d=new Date(n.dueDate+'T12:00:00');const r=n.dueRecurrence||'weekly';if(r==='daily')d.setDate(d.getDate()+1);else if(r==='monthly')d.setMonth(d.getMonth()+1);else d.setDate(d.getDate()+7);n.dueDate=d.toISOString().slice(0,10);document.getElementById('note-due').value=n.dueDate;saveCurrentNote();alert('⏭ Prazo avançado para '+n.dueDate.split('-').reverse().join('/'));}
+    function insertHtmlAtCursor(html){if(!canEditCurrentNote())return;const ed=document.getElementById('editor-content');ed.focus();const before=ed.innerHTML;const ok=document.execCommand('insertHTML',false,html);if(!ok||ed.innerHTML===before)ed.insertAdjacentHTML('beforeend',html);saveCurrentNote();}
     function insertTableBlock(){insertHtmlAtCursor('<table><tr><th>Coluna 1</th><th>Coluna 2</th></tr><tr><td></td><td></td></tr><tr><td></td><td></td></tr></table><p></p>');}
     function insertCalloutBlock(){insertHtmlAtCursor('<div class="callout-box">💡 <b>Destaque:</b> escreva aqui.</div><p></p>');}
     function insertCodeBlock(){insertHtmlAtCursor('<div class="code-box">// código</div><p></p>');}
     function insertEmojiBlock(){const e=prompt('Emoji para inserir:','😀');if(e)insertHtmlAtCursor(escapeHtml(e.slice(0,8)));}
-    let alignStep=0;function cycleAlignment(){const vals=['justifyLeft','justifyCenter','justifyRight','justifyFull'];document.execCommand(vals[alignStep++%4]);saveCurrentNote();}
+    let alignStep=0;function cycleAlignment(){if(!canEditCurrentNote())return;const vals=['justifyLeft','justifyCenter','justifyRight','justifyFull'];document.execCommand(vals[alignStep++%4]);saveCurrentNote();}
     function openSlashBlocks(){openToolkitModal('/ Blocos','Escolha um bloco para inserir na nota.',[
       {label:'▦ Tabela',onClick:()=>{closeModal('toolkit-modal');insertTableBlock();}},
       {label:'💡 Destaque',onClick:()=>{closeModal('toolkit-modal');insertCalloutBlock();}},
@@ -9031,12 +9392,12 @@ body.theme-100 {
     ]);}
     function openFindReplace(){openExtraModal('🔍 Localizar e substituir','Trabalha só nesta nota. Confira antes de substituir todos.',`<div style="display:grid;gap:10px"><input id="fr-find" placeholder="Procurar"><input id="fr-replace" placeholder="Substituir por"><p id="fr-count"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-light" onclick="findInNote()">Contar</button><button class="btn" onclick="replaceInNote()">Substituir todos</button></div></div>`);}
     function findInNote(){const q=document.getElementById('fr-find').value;const ed=document.getElementById('editor-content');const c=q?(ed.textContent.split(q).length-1):0;document.getElementById('fr-count').textContent=c+' ocorrência(s).';return c;}
-    function replaceInNote(){const q=document.getElementById('fr-find').value;const r=document.getElementById('fr-replace').value;if(!q)return;const ed=document.getElementById('editor-content');const walker=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT);let n,count=0;while((n=walker.nextNode())){if(n.nodeValue.includes(q)){count+=n.nodeValue.split(q).length-1;n.nodeValue=n.nodeValue.split(q).join(r);}}saveCurrentNote();document.getElementById('fr-count').textContent=count+' substituída(s).';}
+    function replaceInNote(){if(!canEditCurrentNote()){const c=document.getElementById('fr-count');if(c)c.textContent='Nota em leitura: habilite a edição para substituir.';return;}const q=document.getElementById('fr-find').value;const r=document.getElementById('fr-replace').value;if(!q)return;const ed=document.getElementById('editor-content');const walker=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT);let n,count=0;while((n=walker.nextNode())){if(n.nodeValue.includes(q)){count+=n.nodeValue.split(q).length-1;n.nodeValue=n.nodeValue.split(q).join(r);}}saveCurrentNote();document.getElementById('fr-count').textContent=count+' substituída(s).';}
     function speakCurrentNote(){const n=notes.find(x=>x.id===currentNoteId);if(!n||isNoteLocked(n))return;if(!('speechSynthesis' in window)){alert('Este navegador não tem leitura em voz alta.');return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((n.title||'')+'. '+plainText(n.content));u.lang='pt-BR';speechSynthesis.speak(u);}
-    function dictateIntoNote(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('Ditado por voz não está disponível neste navegador.');return;}const rec=new SR();rec.lang='pt-BR';rec.interimResults=false;rec.onresult=e=>{const t=e.results[0][0].transcript;insertHtmlAtCursor(escapeHtml(t)+' ');};rec.onerror=()=>alert('Não consegui ouvir agora. Confira a permissão do microfone.');rec.start();alert('🎤 Ouvindo… fale agora.');}
+    function dictateIntoNote(){if(!canEditCurrentNote())return;const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('Ditado por voz não está disponível neste navegador.');return;}const rec=new SR();rec.lang='pt-BR';rec.interimResults=false;rec.onresult=e=>{const t=e.results[0][0].transcript;insertHtmlAtCursor(escapeHtml(t)+' ');};rec.onerror=()=>alert('Não consegui ouvir agora. Confira a permissão do microfone.');rec.start();alert('🎤 Ouvindo… fale agora.');}
     let audioRecorder=null,audioChunks=[];
-    async function toggleAudioRecording(){const btn=document.getElementById('record-audio-btn');if(audioRecorder&&audioRecorder.state==='recording'){audioRecorder.stop();return;}if(!navigator.mediaDevices||!window.MediaRecorder){alert('Gravação de áudio não está disponível neste navegador.');return;}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});audioChunks=[];audioRecorder=new MediaRecorder(stream);audioRecorder.ondataavailable=e=>audioChunks.push(e.data);audioRecorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());if(btn)btn.textContent='🎙️ Gravar';const blob=new Blob(audioChunks,{type:audioRecorder.mimeType||'audio/webm'});const file=new File([blob],'gravacao-'+Date.now()+'.webm',{type:blob.type});await handleDriveFileSelect({target:{files:[file],value:''}});};audioRecorder.start();if(btn)btn.textContent='⏹ Parar';alert('🎙️ Gravando… toque em Parar para guardar na nota.');}catch{alert('Não consegui acessar o microfone. Confira a permissão.');}}
-    function openDrawing(){openExtraModal('✏️ Desenhar à mão','Desenhe com o dedo ou mouse e insira como imagem na nota.',`<canvas id="draw-canvas" class="draw-canvas" width="900" height="420"></canvas><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center"><input type="color" id="draw-color" value="#1e7e4e" title="Cor do desenho"><select id="draw-width"><option value="2">Fino</option><option value="4" selected>Médio</option><option value="9">Grosso</option></select><button class="btn btn-light" onclick="toggleEraser()" id="draw-eraser">Borracha</button><button class="btn btn-light" onclick="undoDrawing()">Desfazer</button><button class="btn btn-light" onclick="clearDrawing()">Limpar</button><button class="btn" onclick="insertDrawing()">Inserir na nota</button></div>`);
+    async function toggleAudioRecording(){const btn=document.getElementById('record-audio-btn');if(audioRecorder&&audioRecorder.state==='recording'){audioRecorder.stop();return;}if(!canEditCurrentNote())return;if(!navigator.mediaDevices||!window.MediaRecorder){alert('Gravação de áudio não está disponível neste navegador.');return;}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});audioChunks=[];audioRecorder=new MediaRecorder(stream);audioRecorder.ondataavailable=e=>audioChunks.push(e.data);audioRecorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());if(btn)btn.textContent='🎙️ Gravar';const blob=new Blob(audioChunks,{type:audioRecorder.mimeType||'audio/webm'});const file=new File([blob],'gravacao-'+Date.now()+'.webm',{type:blob.type});await handleDriveFileSelect({target:{files:[file],value:''}});};audioRecorder.start();if(btn)btn.textContent='⏹ Parar';alert('🎙️ Gravando… toque em Parar para guardar na nota.');}catch{alert('Não consegui acessar o microfone. Confira a permissão.');}}
+    function openDrawing(){if(!canEditCurrentNote())return;openExtraModal('✏️ Desenhar à mão','Desenhe com o dedo ou mouse e insira como imagem na nota.',`<canvas id="draw-canvas" class="draw-canvas" width="900" height="420"></canvas><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center"><input type="color" id="draw-color" value="#1e7e4e" title="Cor do desenho"><select id="draw-width"><option value="2">Fino</option><option value="4" selected>Médio</option><option value="9">Grosso</option></select><button class="btn btn-light" onclick="toggleEraser()" id="draw-eraser">Borracha</button><button class="btn btn-light" onclick="undoDrawing()">Desfazer</button><button class="btn btn-light" onclick="clearDrawing()">Limpar</button><button class="btn" onclick="insertDrawing()">Inserir na nota</button></div>`);
       const c=document.getElementById('draw-canvas'),ctx=c.getContext('2d');ctx.lineWidth=4;ctx.lineCap='round';ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--primary')||'#1e7e4e';let down=false;
       const pos=e=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height};};
       window._drawHistory=[];c.onpointerdown=e=>{window._drawHistory.push(c.toDataURL());down=true;ctx.strokeStyle=document.getElementById('draw-color').value;ctx.lineWidth=Number(document.getElementById('draw-width').value);ctx.globalCompositeOperation=window._drawErase?'destination-out':'source-over';const p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);c.setPointerCapture(e.pointerId);};
@@ -9054,7 +9415,7 @@ body.theme-100 {
       if(kind==='trash'&&!confirm('Mover '+sel.length+' nota(s) para a lixeira?'))return;
       sel.forEach(n=>{if(kind==='star')n.starred=true;if(kind==='archive')n.archived=!n.archived;if(kind==='move')n.notebook=target;if(kind==='trash')n.trashed=true;n.updatedAt=new Date().toISOString();persistNote(n);});
       batchSelected.clear();batchMode=false;renderNotebooks();renderTagsCloud();renderNotesList();updateCounts();alert('✅ Pronto: '+sel.length+' nota(s).');}
-    function mergeNotes(sel){if(sel.length<2){alert('Selecione pelo menos duas notas para juntar.');return;}if(!confirm('Juntar '+sel.length+' notas numa nova? As originais continuam.'))return;const now=new Date().toISOString();const note={id:Date.now().toString(),title:'Notas juntadas — '+new Date().toLocaleDateString('pt-BR'),content:sel.map(n=>'<h2>'+escapeHtml(n.title||'Sem título')+'</h2>'+sanitizeHtml(n.content||'')).join('<hr>'),notebook:sel[0].notebook||'Pessoal',tags:sel.map(n=>n.tags||'').join(' '),starred:false,pinned:false,trashed:false,attachments:[],order:nextTopOrder(),orderUpdatedAt:now,createdAt:now,updatedAt:now};notes.unshift(note);persistNote(note);batchSelected.clear();batchMode=false;renderNotesList();updateCounts();loadNote(note.id);}
+    function mergeNotes(sel){if(sel.length<2){alert('Selecione pelo menos duas notas para juntar.');return;}if(!confirm('Juntar '+sel.length+' notas numa nova? As originais continuam.'))return;const now=new Date().toISOString();const note={id:Date.now().toString(),title:'Notas juntadas — '+new Date().toLocaleDateString('pt-BR'),content:sel.map(n=>'<h2>'+escapeHtml(n.title||'Sem título')+'</h2>'+sanitizeHtml(n.content||'')).join('<hr>'),notebook:sel[0].notebook||'Pessoal',tags:sel.map(n=>n.tags||'').join(' '),starred:false,pinned:false,trashed:false,attachments:[],order:nextTopOrder(),orderUpdatedAt:now,createdAt:now,updatedAt:now};notes.unshift(note);persistNote(note);batchSelected.clear();batchMode=false;renderNotesList();updateCounts();loadNote(note.id, { editing: true });}
     function crc32(bytes){let table=crc32.t;if(!table){table=crc32.t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;table[n]=c>>>0;}}let crc=0xFFFFFFFF;for(const b of bytes)crc=table[(crc^b)&255]^(crc>>>8);return (crc^0xFFFFFFFF)>>>0;}
     function exportNotesZip(sel){const enc=new TextEncoder();const files=sel.map((n,i)=>({name:(String(i+1).padStart(2,'0')+'-'+(n.title||'nota').replace(/[^\wà-ú-]+/gi,'-')+'.md'),data:enc.encode('# '+(n.title||'Sem título')+'\n\n'+plainText(n.content)+'\n')}));let offset=0;const chunks=[],central=[];
       files.forEach(f=>{const name=enc.encode(f.name),crc=crc32(f.data);const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(8,0,true);h.setUint32(14,crc,true);h.setUint32(18,f.data.length,true);h.setUint32(22,f.data.length,true);h.setUint16(26,name.length,true);chunks.push(new Uint8Array(h.buffer),name,f.data);
@@ -9069,7 +9430,7 @@ body.theme-100 {
     function openKanban(){const cols=[['todo','A fazer'],['doing','Fazendo'],['done','Concluídas']];const html='<div class="extra-grid">'+cols.map(([st,label])=>'<div class="extra-col"><h4>'+label+'</h4>'+notes.filter(n=>!n.trashed&&!n.archived&&(n.status||'todo')===st).map(n=>`<button class="extra-card" onclick="openNoteFromExtra('${n.id}')">${isNoteLocked(n)?'🔒 Nota protegida':escapeHtml(n.title||'Sem título')}<small>${escapeHtml(n.notebook||'')} ${n.priority?'• '+escapeHtml(n.priority):''} ${n.dueDate?'• '+escapeHtml(n.dueDate):''}</small></button><div style="display:flex;gap:6px;margin:-2px 0 10px">${cols.filter(c=>c[0]!==st).map(c=>`<button class="btn btn-light" style="padding:5px 8px;font-size:12px" onclick="setNoteStatus('${n.id}','${c[0]}')">→ ${c[1]}</button>`).join('')}</div>`).join('')+'</div>').join('')+'</div>';openExtraModal('🗂️ Kanban','Mova pelos botões de cada cartão (funciona bem no celular).',html);}
     function setNoteStatus(id,st){const n=notes.find(x=>x.id===id);if(!n)return;n.status=st;n.updatedAt=new Date().toISOString();persistNote(n);renderNotesList();openKanban();}
     function openCalendar(){const now=new Date();const y=now.getFullYear(),m=now.getMonth();const first=new Date(y,m,1),days=new Date(y,m+1,0).getDate();let html='<div class="calendar-grid">';for(let d=1;d<=days;d++){const iso=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');const due=notes.filter(n=>!n.trashed&&!n.archived&&n.dueDate===iso);const edited=notes.filter(n=>!n.trashed&&!isNoteLocked(n)&&(n.updatedAt||'').slice(0,10)===iso);html+=`<div class="calendar-day"><b>${d}</b>${due.map(n=>`<button onclick="openNoteFromExtra('${n.id}')">⏰ ${escapeHtml(n.title||'Sem título')}</button>`).join('')}${edited.slice(0,2).map(n=>`<button onclick="openNoteFromExtra('${n.id}')">✏️ ${escapeHtml(n.title||'Sem título')}</button>`).join('')}</div>`;}html+='</div>';openExtraModal('📅 Calendário — '+now.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),'Vencimentos e notas editadas neste mês.',html);}
-    function openTodayNote(){const title='Hoje — '+new Date().toLocaleDateString('pt-BR');let note=notes.find(n=>!n.trashed&&n.title===title);if(!note){const pending=[];notes.filter(n=>!n.trashed&&!n.archived&&!isNoteLocked(n)).forEach(n=>{const d=document.createElement('div');d.innerHTML=sanitizeHtml(n.content||'');d.querySelectorAll('.todo-row').forEach(r=>{const cb=r.querySelector('input[type=checkbox]');if(cb&&!cb.checked)pending.push((r.querySelector('span')?.textContent||r.textContent).trim());});});const now=new Date().toISOString();note={id:Date.now().toString(),title,content:'<h3>🎯 Hoje</h3>'+(pending.slice(0,20).map(t=>'<div class="todo-row"><input type="checkbox"><span>'+escapeHtml(t)+'</span></div>').join('')||'<p></p>')+'<h3>🗒️ Anotações</h3><p></p>',notebook:notebooks[0]||'Pessoal',tags:'#hoje',starred:false,pinned:true,trashed:false,attachments:[],order:nextTopOrder(),orderUpdatedAt:now,createdAt:now,updatedAt:now};notes.unshift(note);persistNote(note);renderNotesList();updateCounts();}loadNote(note.id);document.body.classList.add('mobile-editing');}
+    function openTodayNote(){const title='Hoje — '+new Date().toLocaleDateString('pt-BR');let note=notes.find(n=>!n.trashed&&n.title===title);const jaExistia=Boolean(note);if(!note){const pending=[];notes.filter(n=>!n.trashed&&!n.archived&&!isNoteLocked(n)).forEach(n=>{const d=document.createElement('div');d.innerHTML=sanitizeHtml(n.content||'');d.querySelectorAll('.todo-row').forEach(r=>{const cb=r.querySelector('input[type=checkbox]');if(cb&&!cb.checked)pending.push((r.querySelector('span')?.textContent||r.textContent).trim());});});const now=new Date().toISOString();note={id:Date.now().toString(),title,content:'<h3>🎯 Hoje</h3>'+(pending.slice(0,20).map(t=>'<div class="todo-row"><input type="checkbox"><span>'+escapeHtml(t)+'</span></div>').join('')||'<p></p>')+'<h3>🗒️ Anotações</h3><p></p>',notebook:notebooks[0]||'Pessoal',tags:'#hoje',starred:false,pinned:true,trashed:false,attachments:[],order:nextTopOrder(),orderUpdatedAt:now,createdAt:now,updatedAt:now};notes.unshift(note);persistNote(note);renderNotesList();updateCounts();}loadNote(note.id, { editing: !jaExistia });document.body.classList.add('mobile-editing');}
     function openGraph(){const active=notes.filter(n=>!n.trashed&&!n.archived&&!isNoteLocked(n)).slice(0,40);const cx=420,cy=260,R=210;let lines='',circles='';const pos=new Map(active.map((n,i)=>[n.id,[cx+R*Math.cos(i/active.length*6.283),cy+R*Math.sin(i/active.length*6.283)]]));
       active.forEach(n=>{const links=[...(n.content||'').matchAll(/\[\[([^\]]+)\]\]/g)].map(m=>m[1].trim().toLowerCase());active.forEach(o=>{if(o.id!==n.id&&links.includes((o.title||'').trim().toLowerCase())){const a=pos.get(n.id),b=pos.get(o.id);lines+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--primary)" opacity=".55"/>`;}});});
       active.forEach(n=>{const p=pos.get(n.id);circles+=`<g onclick="openNoteFromExtra('${n.id}')" style="cursor:pointer"><circle cx="${p[0]}" cy="${p[1]}" r="16" fill="var(--primary)"/><text x="${p[0]}" y="${p[1]+32}" text-anchor="middle" font-size="11" fill="var(--text-main)">${escapeHtml((n.title||'Sem título').slice(0,18))}</text></g>`;});
@@ -9082,10 +9443,10 @@ body.theme-100 {
     function manageTags(){const counts={};notes.filter(n=>!n.trashed&&!isNoteLocked(n)).forEach(n=>extractNoteTags(n).forEach(t=>counts[t]=(counts[t]||0)+1));openToolkitModal('🏷️ Gerenciar etiquetas','Toque para renomear/mesclar uma etiqueta em todas as notas.',Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([t,c])=>({label:t+' ('+c+')',onClick:()=>{const novo=prompt('Novo nome para '+t+' (use um nome que já existe para mesclar):',t);if(!novo||novo===t)return;const tag=novo.startsWith('#')?novo:'#'+novo.replace(/\s+/g,'-');notes.forEach(n=>{const tags=extractNoteTags(n);if(tags.includes(t)){n.tags=[...new Set(tags.map(x=>x===t?tag:x))].join(' ');n.updatedAt=new Date().toISOString();persistNote(n);}});closeModal('toolkit-modal');renderTagsCloud();renderNotesList();alert('🏷️ Etiqueta atualizada.');}})));}
     function suggestTags(){const n=notes.find(x=>x.id===currentNoteId);if(!n||isNoteLocked(n))return;const words=plainText(n.content).toLowerCase().split(/[^a-zà-ú0-9]+/).filter(w=>w.length>5);const freq={};words.forEach(w=>freq[w]=(freq[w]||0)+1);const sug=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([w])=>'#'+w);openToolkitModal('🏷️ Sugestões de etiqueta','Toque para adicionar à nota.',sug.map(t=>({label:t,onClick:()=>{const tags=new Set(extractNoteTags(n));tags.add(t);n.tags=[...tags].join(' ');document.getElementById('note-tags').value=n.tags;persistNote(n);renderTagsCloud();closeModal('toolkit-modal');}})));}
     function saveOwnTemplate(){const n=notes.find(x=>x.id===currentNoteId);if(!n||isNoteLocked(n))return;const name=prompt('Nome do modelo:',n.title||'Meu modelo');if(!name)return;let list=[];try{list=JSON.parse(localStorage.getItem('aponta_own_templates')||'[]');}catch{}list.unshift({name,content:n.content,tags:n.tags});localStorage.setItem('aponta_own_templates',JSON.stringify(list.slice(0,20)));alert('🧩 Modelo salvo neste aparelho.');}
-    function openOwnTemplates(){let list=[];try{list=JSON.parse(localStorage.getItem('aponta_own_templates')||'[]');}catch{}openToolkitModal('🧩 Meus modelos',list.length?'Toque para criar uma nota do modelo.':'Nenhum modelo próprio ainda. Abra uma nota e use Salvar como modelo.',list.map(t=>({label:t.name,onClick:()=>{const now=new Date().toISOString();const note={id:Date.now().toString(),title:t.name,content:sanitizeHtml(t.content),notebook:notebooks[0]||'Pessoal',tags:t.tags||'',starred:false,pinned:false,trashed:false,attachments:[],order:nextTopOrder(),orderUpdatedAt:now,createdAt:now,updatedAt:now};notes.unshift(note);persistNote(note);closeModal('toolkit-modal');renderNotesList();loadNote(note.id);}})));}
-    async function clipboardNote(){try{const text=await navigator.clipboard.readText();if(!text.trim()){alert('A área de transferência está vazia.');return;}const now=new Date().toISOString();const note={id:Date.now().toString(),title:text.split('\n')[0].slice(0,80)||'Nota colada',content:'<p>'+escapeHtml(text).replace(/\n/g,'<br>')+'</p>',notebook:notebooks[0]||'Pessoal',tags:'#colado',starred:false,pinned:false,trashed:false,attachments:[],order:nextTopOrder(),orderUpdatedAt:now,createdAt:now,updatedAt:now};notes.unshift(note);persistNote(note);renderNotesList();updateCounts();loadNote(note.id);}catch{alert('O navegador não deixou ler a área de transferência. Cole com Ctrl+V numa nota nova.');}}
+    function openOwnTemplates(){let list=[];try{list=JSON.parse(localStorage.getItem('aponta_own_templates')||'[]');}catch{}openToolkitModal('🧩 Meus modelos',list.length?'Toque para criar uma nota do modelo.':'Nenhum modelo próprio ainda. Abra uma nota e use Salvar como modelo.',list.map(t=>({label:t.name,onClick:()=>{const now=new Date().toISOString();const note={id:Date.now().toString(),title:t.name,content:sanitizeHtml(t.content),notebook:notebooks[0]||'Pessoal',tags:t.tags||'',starred:false,pinned:false,trashed:false,attachments:[],order:nextTopOrder(),orderUpdatedAt:now,createdAt:now,updatedAt:now};notes.unshift(note);persistNote(note);closeModal('toolkit-modal');renderNotesList();loadNote(note.id, { editing: true });}})));}
+    async function clipboardNote(){try{const text=await navigator.clipboard.readText();if(!text.trim()){alert('A área de transferência está vazia.');return;}const now=new Date().toISOString();const note={id:Date.now().toString(),title:text.split('\n')[0].slice(0,80)||'Nota colada',content:'<p>'+escapeHtml(text).replace(/\n/g,'<br>')+'</p>',notebook:notebooks[0]||'Pessoal',tags:'#colado',starred:false,pinned:false,trashed:false,attachments:[],order:nextTopOrder(),orderUpdatedAt:now,createdAt:now,updatedAt:now};notes.unshift(note);persistNote(note);renderNotesList();updateCounts();loadNote(note.id, { editing: true });}catch{alert('O navegador não deixou ler a área de transferência. Cole com Ctrl+V numa nota nova.');}}
     function openScratchpad(){openExtraModal('✏️ Bloco de rascunho','Anote rápido; depois transforme em nota.',`<textarea id="scratch-text" style="width:100%;min-height:180px">${escapeHtml(localStorage.getItem('aponta_scratch')||'')}</textarea><div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-light" onclick="localStorage.setItem('aponta_scratch',document.getElementById('scratch-text').value);alert('Rascunho guardado neste aparelho.')">Guardar rascunho</button><button class="btn" onclick="scratchToNote()">Transformar em nota</button></div>`);}
-    function scratchToNote(){const text=document.getElementById('scratch-text').value.trim();if(!text)return;const now=new Date().toISOString();const note={id:Date.now().toString(),title:text.split('\n')[0].slice(0,80),content:'<p>'+escapeHtml(text).replace(/\n/g,'<br>')+'</p>',notebook:notebooks[0]||'Pessoal',tags:'#rascunho',starred:false,pinned:false,trashed:false,attachments:[],order:nextTopOrder(),orderUpdatedAt:now,createdAt:now,updatedAt:now};notes.unshift(note);persistNote(note);localStorage.removeItem('aponta_scratch');closeModal('extra-modal');renderNotesList();loadNote(note.id);}
+    function scratchToNote(){const text=document.getElementById('scratch-text').value.trim();if(!text)return;const now=new Date().toISOString();const note={id:Date.now().toString(),title:text.split('\n')[0].slice(0,80),content:'<p>'+escapeHtml(text).replace(/\n/g,'<br>')+'</p>',notebook:notebooks[0]||'Pessoal',tags:'#rascunho',starred:false,pinned:false,trashed:false,attachments:[],order:nextTopOrder(),orderUpdatedAt:now,createdAt:now,updatedAt:now};notes.unshift(note);persistNote(note);localStorage.removeItem('aponta_scratch');closeModal('extra-modal');renderNotesList();loadNote(note.id, { editing: true });}
     function duplicateNotebook(){const name=prompt('Duplicar qual caderno?\n'+notebooks.join(', '),selectedNotebook||notebooks[0]);if(!name||!notebooks.includes(name))return;const novo=name+' (cópia)';if(!notebooks.includes(novo))notebooks.push(novo);const now=new Date().toISOString();notes.filter(n=>n.notebook===name&&!n.trashed).forEach((n,i)=>{const copy={...n,id:Date.now().toString()+i,notebook:novo,attachments:(n.attachments||[]).map(a=>({...a})),updatedAt:now};notes.unshift(copy);persistNote(copy);});saveNotebooksMetadata();renderNotebooks();renderNotesList();updateCounts();alert('📚 Caderno duplicado: '+novo);}
     function shareCurrentNote(){const n=notes.find(x=>x.id===currentNoteId);if(!n||isNoteLocked(n))return;const text=(n.title||'')+'\n\n'+plainText(n.content);openToolkitModal('📤 Compartilhar nota','Escolha como enviar o texto.',[
       {label:'📱 Compartilhar pelo sistema',onClick:async()=>{closeModal('toolkit-modal');if(navigator.share)await navigator.share({title:n.title,text});else{await navigator.clipboard.writeText(text);alert('Texto copiado.');}}},
@@ -9109,7 +9470,7 @@ body.theme-100 {
     function archiveCurrentNote(){const n=notes.find(x=>x.id===currentNoteId);if(!n)return;n.archived=!n.archived;n.updatedAt=new Date().toISOString();persistNote(n);renderNotesList();updateCounts();alert(n.archived?'📦 Nota arquivada. Ela fica em Arquivadas.':'Nota desarquivada.');}
 
     function insertExpandableBlock(){insertHtmlAtCursor('<details><summary><b>Toque para expandir</b></summary><p>Texto escondido aqui.</p></details><p></p>');}
-    let textColorStep=0;function cycleTextColor(){const colors=['#c0392b','#2471a3','#1e8449','#7d3c98','#b7950b'];document.execCommand('foreColor',false,colors[textColorStep++%colors.length]);saveCurrentNote();}
+    let textColorStep=0;function cycleTextColor(){if(!canEditCurrentNote())return;const colors=['#c0392b','#2471a3','#1e8449','#7d3c98','#b7950b'];document.execCommand('foreColor',false,colors[textColorStep++%colors.length]);saveCurrentNote();}
     function toggleEraser(){window._drawErase=!window._drawErase;document.getElementById('draw-eraser').textContent=window._drawErase?'Lápis':'Borracha';}
     function undoDrawing(){const c=document.getElementById('draw-canvas');const last=(window._drawHistory||[]).pop();if(!last)return;const img=new Image();img.onload=()=>{const ctx=c.getContext('2d');ctx.globalCompositeOperation='source-over';ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(img,0,0);};img.src=last;}
     function quickFilter(kind){closeModal('toolkit-modal');setFilter('all','Todas as Notas');const input=document.getElementById('search-input');
@@ -9806,7 +10167,7 @@ body.theme-100 {
         } catch (e) {}
       }
       ponteSaveStore();
-      if (String(currentNoteId) === String(localId)) loadNote(note.id);
+      if (String(currentNoteId) === String(localId)) loadNote(note.id, { keepEditing: true });
       ponteRefreshLists();
     }
     function ponteRemoveLocalNote(sharedId) {
