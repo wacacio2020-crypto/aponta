@@ -3635,6 +3635,31 @@ body.theme-100 {
       .toolbar .mobile-back-btn{margin:5px 0 5px 6px}
       .edit-toggle-btn{margin-left:6px}
     }
+    /* Barrinha de rolagem visível da fileira de formatação, igual à do
+       NotaViva: fina (6px), discreta, embaixo dos botões, nas cores do
+       tema ativo. Arrastar, roda do mouse, dedo e setinhas continuam. */
+    .toolbar-scroll{
+      scrollbar-width:thin;
+      scrollbar-color:color-mix(in srgb, var(--text-muted) 55%, transparent) transparent;
+      padding-bottom:4px}
+    .toolbar-scroll::-webkit-scrollbar{display:block;width:6px;height:6px}
+    .toolbar-scroll::-webkit-scrollbar-track{background:transparent}
+    .toolbar-scroll::-webkit-scrollbar-thumb{
+      background:color-mix(in srgb, var(--text-muted) 55%, transparent);border-radius:999px}
+    .toolbar-scroll::-webkit-scrollbar-thumb:hover{
+      background:color-mix(in srgb, var(--text-muted) 80%, transparent)}
+
+
+/* Barrinha própria (a nativa some sobreposta no celular): fina e
+   visível embaixo da fileira, igual à do NotaViva. */
+.toolbar-scroll{scrollbar-width:none!important}
+.toolbar-scroll::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+.toolbar-barrinha{position:relative;height:10px;margin:1px 12px 5px;border-radius:999px;
+  background:transparent;cursor:pointer;touch-action:none}
+.toolbar-barrinha-thumb{position:absolute;top:2px;left:0;height:6px;border-radius:999px;
+  background:color-mix(in srgb, var(--text-muted) 60%, transparent)}
+@media print{.toolbar-barrinha{display:none!important}}
+
   </style>
 </head>
 <body>
@@ -10986,5 +11011,46 @@ body.theme-100 {
       });
     }
   </script>
+
+<script>
+/* Barrinha horizontal visível embaixo da fileira de formatação, igual
+   à do NotaViva: fina, discreta, acompanha a rolagem e dá para
+   arrastar/clicar nela. Some quando a fileira cabe inteira. */
+(function(){
+  var SEL='#toolbar-scroll', WRAP='.toolbar', AFTER=true;
+  function init(){
+    var el=document.querySelector(SEL);
+    if(!el||el.dataset.barrinha)return;
+    el.dataset.barrinha='1';
+    var track=document.createElement('div');
+    track.className='toolbar-barrinha'; track.setAttribute('aria-hidden','true');
+    var thumb=document.createElement('div');
+    thumb.className='toolbar-barrinha-thumb'; track.appendChild(thumb);
+    if(AFTER){ var host=el.closest(WRAP)||el; host.parentElement.insertBefore(track, host.nextSibling); }
+    else { (el.closest(WRAP)||el.parentElement).appendChild(track); }
+    function upd(){
+      var max=el.scrollWidth-el.clientWidth;
+      if(max<=1){ track.style.display='none'; return; }
+      track.style.display='block';
+      var w=Math.max(40, track.clientWidth*el.clientWidth/el.scrollWidth);
+      thumb.style.width=w+'px';
+      thumb.style.left=((track.clientWidth-w)*(el.scrollLeft/max))+'px';
+    }
+    el.addEventListener('scroll',upd,{passive:true});
+    window.addEventListener('resize',upd);
+    setInterval(upd,700); upd();
+    track.addEventListener('pointerdown',function(e){
+      e.preventDefault();
+      var r=track.getBoundingClientRect(), max=el.scrollWidth-el.clientWidth;
+      function move(ev){ var x=Math.min(Math.max(ev.clientX-r.left,0),r.width); el.scrollLeft=max*(x/r.width); }
+      move(e);
+      function up(){ window.removeEventListener('pointermove',move); window.removeEventListener('pointerup',up); }
+      window.addEventListener('pointermove',move); window.addEventListener('pointerup',up);
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init); else init();
+  setInterval(init,1000);
+})();
+</script>
 </body>
 </html>
