@@ -3582,7 +3582,8 @@ body.theme-100 {
     /* === v31: barra de formatação igual à do NotaViva ===
        Fileira única rolável de lado, ícones compactos 28x28 sem fundo
        (só realce ao passar o mouse), SVG 16px, seletor 62x32, grupos
-       separados por divisória fina e botão ··· Mais com borda no fim.
+       separados por divisória fina. (v36: sem botão ··· Mais —
+       todos os itens na própria fileira.)
        Setinhas ‹ › sobrepostas nas pontas (22x34, meia-arredondadas,
        com sombra) só quando há botão escondido naquela direção.
        Cores só por variáveis do tema ativo: harmoniza em todos os temas.
@@ -3599,18 +3600,9 @@ body.theme-100 {
     .toolbar-scroll .tb-btn svg{width:16px;height:16px;display:block}
     .toolbar-scroll .tb-btn:hover{background:var(--accent-soft);color:var(--text-main);
       border-color:transparent}
-    .toolbar-scroll .tb-btn:focus-visible,.toolbar-scroll .tb-more:focus-visible{
+    .toolbar-scroll .tb-btn:focus-visible{
       outline:2px solid var(--primary);outline-offset:1px}
     .toolbar-scroll .toolbar-sep{width:1px;height:16px;background:var(--border);margin:0 4px}
-    .toolbar-scroll .tb-more-wrap{margin-left:auto}
-    .toolbar-scroll .tb-more{display:inline-flex;align-items:center;gap:4px;
-      height:32px;min-height:32px;padding:0 10px;border:1px solid var(--border);
-      border-radius:6px;background:var(--bg-editor);color:var(--text-main);
-      font-size:12.5px;font-weight:600;white-space:nowrap;cursor:pointer}
-    .toolbar-scroll .tb-more svg{width:16px;height:16px;display:block}
-    .toolbar-scroll .tb-more:hover{background:var(--accent-soft);border-color:var(--primary);
-      color:var(--primary-text)}
-    .toolbar-scroll .tb-more:disabled{opacity:1;cursor:pointer}
     .toolbar .mobile-back-btn{flex:none;align-items:center;justify-content:center;
       width:34px;height:34px;min-height:34px;margin:6px 0 6px 6px;padding:0;
       border:1px solid var(--border);border-radius:8px;background:var(--bg-editor);
@@ -3626,7 +3618,6 @@ body.theme-100 {
     .toolbar.can-right .toolbar-arrow-right{display:flex}
     .toolbar-arrow:hover{background:var(--accent-soft);color:var(--primary-text)}
     .toolbar-arrow:active{transform:translateY(-50%) scale(.96)}
-    .dropdown .sync-pill{display:block;max-width:none;margin:2px 4px 6px;text-align:center}
     @media (max-width:900px){
       .toolbar-scroll{gap:4px;padding:8px 12px}
       .toolbar-scroll .tb-btn{width:28px;height:28px;min-height:28px;padding:6px;font-size:15px}
@@ -3667,6 +3658,27 @@ body.theme-100 {
 .toolbar-barrinha.arrastando .toolbar-barrinha-thumb{
   background:color-mix(in srgb, var(--text-muted) 90%, transparent);cursor:grabbing}
 @media print{.toolbar-barrinha{display:none!important}}
+
+/* === v36: sem menu vertical na fileira de formatação ===
+   Todos os itens que moravam no ··· Mais agora são íconezinhos
+   compactos na própria fileira horizontal, rolando junto (setinhas
+   ‹ › + barrinha sempre visível). Grupos separados por divisória.
+   Cores só por variáveis do tema ativo, nenhuma cor fixa. */
+.toolbar-scroll .tb-btn.tb-glyph{width:auto;min-width:28px;padding:6px 5px;
+  font-size:12px;font-weight:700;letter-spacing:.2px}
+.toolbar-scroll .tb-btn.tb-active{background:var(--accent-soft);color:var(--primary-text);
+  box-shadow:inset 0 0 0 1px var(--accent-border)}
+.toolbar-scroll .tb-btn.tb-danger{color:color-mix(in srgb,var(--danger) 78%,var(--text-main))}
+.toolbar-scroll .tb-btn.tb-danger:hover{background:var(--danger-soft-bg);
+  color:color-mix(in srgb,var(--danger) 78%,var(--text-main))}
+.toolbar-scroll .sync-pill{display:inline-flex!important;align-items:center;
+  max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:11px;padding:4px 9px;border:1px solid var(--accent-border)}
+body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
+/* Painel alto (ex.: lembrete) rola por dentro, para o Fechar ficar
+   sempre alcançável — os painéis dos itens da fileira continuam. */
+.modal-box{max-height:calc(100vh - 32px);overflow-y:auto}
+@media print{.toolbar-scroll .sync-pill{display:none!important}}
 
   </style>
 </head>
@@ -3858,12 +3870,15 @@ body.theme-100 {
   <!-- Coluna 3: Editor + Leitor Integrado -->
   <main class="editor-panel" id="editor-panel" ondragover="handleEditorDragOver(event)" ondragleave="handleEditorDragLeave(event)" ondrop="handleEditorDrop(event)">
     <div class="drop-hint-banner">📥 Solte os arquivos aqui para anexar à nota (até 100 KB na nota; maior vai para o Google Drive)</div>
-    <!-- Barra de formatação igual à do NotaViva (v31): fileira única
-         rolável de lado — tamanho da letra, desfazer/refazer, N I S
-         tachado marca-texto, listas/tarefa, tabela/link/imagem/anexar
-         e o botão ··· Mais no fim, com o restante (Inserir, formatação
-         extra e ações da nota) dentro dele, com nome. Setinhas ‹ ›
-         sobrepostas nas pontas só quando há botão escondido. -->
+    <!-- Barra de formatação (v36, sem menu vertical): fileira única
+         rolável de lado com TODOS os itens como íconezinhos compactos
+         — tamanho da letra, desfazer/refazer, N I S tachado
+         marca-texto, listas/tarefa, tabela/link/imagem/anexar e, na
+         sequência rolando junto, Inserir, formatação extra, ações da
+         nota, Ver, Exportar, sincronizar/bloquear e lixeira, em
+         grupos separados por divisória. Sem botão ··· Mais. Setinhas
+         ‹ › sobrepostas nas pontas só quando há botão escondido e
+         barrinha sempre visível embaixo. -->
     <div class="toolbar" id="toolbar">
       <button class="toolbar-arrow toolbar-arrow-left" type="button" aria-label="Rolar a barra para a esquerda" title="Ver botões anteriores">‹</button>
       <button class="mobile-back-btn" type="button" onclick="document.body.classList.remove('mobile-editing')" title="Voltar para a lista de notas" aria-label="Voltar para a lista de notas">←</button>
@@ -3896,62 +3911,56 @@ body.theme-100 {
       <button class="tool-btn tb-btn" type="button" onclick="insertTextLink()" title="Inserir link" aria-label="Inserir link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
       <button class="tool-btn tb-btn" type="button" onclick="triggerImageInsert()" title="Inserir imagem" aria-label="Inserir imagem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></button>
       <button class="tool-btn tb-btn" type="button" onclick="triggerDriveUpload()" title="Anexar arquivo" aria-label="Anexar arquivo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
-      <div class="menu-wrap tb-more-wrap"><button class="tb-more" type="button" onclick="toggleDropdown(event,this)" title="Mais ferramentas de formatação" aria-label="Mais ferramentas de formatação" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>Mais</span></button><div class="dropdown right" id="menu-more">
-          <div class="menu-label">Inserir</div>
-          <button class="tool-btn" onclick="insertCalloutBlock()" title="Inserir destaque">💡 Destaque</button>
-          <button class="tool-btn" onclick="insertCodeBlock()" title="Inserir bloco de código">&lt;/&gt; Código</button>
-          <button class="tool-btn" onclick="insertEmojiBlock()" title="Inserir emoji">😀 Emoji</button>
-          <button class="tool-btn" onclick="insertHorizontalRule()" title="Inserir linha divisória">— Linha</button>
-          <button class="tool-btn" onclick="insertDateTime()" title="Inserir data e hora atual">🕒 Data/Hora</button>
-          <button class="tool-btn" onclick="insertExpandableBlock()" title="Bloco expansível">▸ Expandir</button>
-          <button class="tool-btn" onclick="openSlashBlocks()" title="Menu de blocos">/ Blocos</button>
-          <button class="tool-btn" onclick="openModal('link-media-modal')" title="Vincular arquivo já existente no Google Drive ou URL">🔗 Link Mídia/Drive</button>
-          <button class="tool-btn" onclick="openDrawing()" title="Desenhar à mão">✏️ Desenhar</button>
-          <button class="tool-btn" onclick="toggleAudioRecording()" id="record-audio-btn" title="Gravar áudio na nota">🎙️ Gravar</button>
-          <div class="menu-sep"></div>
-          <div class="menu-label">Formatação</div>
-          <button class="tool-btn" onclick="execCmd('formatBlock', 'h1')" title="Título 1">Título 1</button>
-          <button class="tool-btn" onclick="execCmd('formatBlock', 'h2')" title="Título 2">Título 2</button>
-          <button class="tool-btn" onclick="execCmd('formatBlock', 'h3')" title="Título 3">Título 3</button>
-          <button class="tool-btn" onclick="execCmd('formatBlock', 'blockquote')" title="Citação">❝ Citar</button>
-          <button class="tool-btn" onclick="cycleAlignment()" title="Alinhar texto">↔ Alinhar</button>
-          <button class="tool-btn" onclick="cycleTextColor()" title="Cor do texto">🎨 Cor texto</button>
-          <button class="tool-btn" onclick="execCmd('subscript');saveCurrentNote()" title="Subscrito">x₂ Subscrito</button>
-          <button class="tool-btn" onclick="execCmd('superscript');saveCurrentNote()" title="Sobrescrito">x² Sobrescrito</button>
-          <button class="tool-btn" onclick="execCmd('removeFormat')" title="Limpar formatação">🧹 Limpar</button>
-          <button class="tool-btn" onclick="openFindReplace()" title="Localizar e substituir nesta nota">🔍 Buscar</button>
-          <button class="tool-btn" onclick="speakCurrentNote()" title="Ouvir a nota">🔊 Ouvir</button>
-          <button class="tool-btn" onclick="dictateIntoNote()" title="Ditar por voz">🎤 Ditar</button>
-          <button class="tool-btn" id="focus-mode-btn" onclick="toggleFocusMode()" title="Modo Foco (Ctrl+Shift+E)">⛶ Modo Foco</button>
-          <div class="menu-sep"></div>
-          <div class="menu-label">Nota</div>
-          <button class="tool-btn" id="reminder-btn" onclick="openReminderModal()" title="Lembrete desta nota">⏰ Lembrete</button>
-          <button class="tool-btn" id="note-protect-btn" onclick="toggleCurrentNoteProtection()" title="Pedir PIN ou biometria de novo para abrir esta nota">🔐 Proteger nota</button>
-          <button class="tool-btn" onclick="duplicateCurrentNote()" title="Duplicar esta nota">📋 Duplicar</button>
-          <button class="tool-btn" onclick="copyPlainTextNote()" title="Copiar texto limpo da nota">📄 Copiar Texto</button>
-          <button class="tool-btn" onclick="splitCurrentNote()" title="Dividir esta nota em notas novas pelos títulos H1/H2">✂️ Dividir</button>
-          <button class="tool-btn" onclick="reorderChecklist()" title="Mover tarefas concluídas para o fim">☑ Organizar tarefas</button>
-          <div class="menu-sep"></div>
-          <div class="menu-label">Ver</div>
-          <button class="tool-btn" onclick="openNoteOutline()" title="Índice dos títulos desta nota">📑 Índice</button>
-          <button class="tool-btn" id="note-connections-btn" onclick="openNoteConnections()" title="Ligações [[Título]] e notas que apontam para esta">🔗 Ligações</button>
-          <button class="tool-btn" id="note-links-audit-btn" onclick="openNoteLinksAudit()" title="Conferir links repetidos, inseguros ou malformados">🩺 Links</button>
-          <button class="tool-btn" onclick="openNoteHistory()" title="Versões anteriores desta nota neste aparelho">🕘 Histórico</button>
-          <button class="tool-btn" onclick="openPresentation()" title="Apresentar a nota por seções (títulos H1/H2)">🖥️ Apresentar</button>
-          <button class="tool-btn" onclick="openPomodoro()" title="Temporizador de foco ligado a esta nota">🍅 Foco 25</button>
-          <div class="menu-sep"></div>
-          <div class="menu-label">Exportar</div>
-          <button class="tool-btn" onclick="exportCurrentNoteMarkdown()" title="Baixar nota como Markdown (.md)">⬇️ .MD</button>
-          <button class="tool-btn" onclick="exportCurrentNoteHtml()" title="Baixar nota como página HTML que abre offline">🌐 HTML</button>
-          <button class="tool-btn" onclick="window.print()" title="Imprimir ou Salvar como PDF">🖨️ PDF</button>
-          <div class="menu-sep"></div>
-          <span class="sync-pill" id="sync-status">● Google não conectado</span>
-          <button class="tool-btn" onclick="forceSyncNow()" title="Sincronizar agora com a nuvem">🔄 Sincronizar</button>
-          <button class="tool-btn" id="quick-lock-btn" onclick="lockNow('Bloqueado manualmente. Digite seu PIN para voltar.')" title="Bloquear agora">🔒 Bloquear</button>
-          <div class="menu-sep"></div>
-          <button class="btn" id="restore-note-btn" style="display:none;" onclick="restoreCurrentNote()" title="Restaurar nota da lixeira">♻️ Restaurar</button>
-          <button class="btn btn-danger-soft" id="delete-note-btn" onclick="deleteCurrentNote()" title="Mover para lixeira">🗑️ Lixeira</button>
-        </div></div>
+      <span class="toolbar-sep" aria-hidden="true"></span>
+      <button class="tool-btn tb-btn" type="button" onclick="insertCalloutBlock()" title="Inserir destaque" aria-label="Inserir destaque">💡</button>
+      <button class="tool-btn tb-btn tb-glyph" type="button" onclick="insertCodeBlock()" title="Inserir bloco de código" aria-label="Inserir bloco de código">&lt;/&gt;</button>
+      <button class="tool-btn tb-btn" type="button" onclick="insertEmojiBlock()" title="Inserir emoji" aria-label="Inserir emoji">😀</button>
+      <button class="tool-btn tb-btn" type="button" onclick="insertHorizontalRule()" title="Inserir linha divisória" aria-label="Inserir linha divisória">—</button>
+      <button class="tool-btn tb-btn" type="button" onclick="insertDateTime()" title="Inserir data e hora atual" aria-label="Inserir data e hora atual">🕒</button>
+      <button class="tool-btn tb-btn" type="button" onclick="insertExpandableBlock()" title="Bloco expansível" aria-label="Bloco expansível">▸</button>
+      <button class="tool-btn tb-btn tb-glyph" type="button" onclick="openSlashBlocks()" title="Menu de blocos" aria-label="Menu de blocos">/</button>
+      <button class="tool-btn tb-btn" type="button" onclick="openModal('link-media-modal')" title="Vincular arquivo já existente no Google Drive ou URL" aria-label="Vincular arquivo já existente no Google Drive ou URL">🔗</button>
+      <button class="tool-btn tb-btn" type="button" onclick="openDrawing()" title="Desenhar à mão" aria-label="Desenhar à mão">✏️</button>
+      <button class="tool-btn tb-btn" type="button" id="record-audio-btn" onclick="toggleAudioRecording()" title="Gravar áudio na nota" aria-label="Gravar áudio na nota">🎙️</button>
+      <span class="toolbar-sep" aria-hidden="true"></span>
+      <button class="tool-btn tb-btn tb-glyph" type="button" onclick="execCmd('formatBlock', 'h1')" title="Título 1" aria-label="Título 1">H1</button>
+      <button class="tool-btn tb-btn tb-glyph" type="button" onclick="execCmd('formatBlock', 'h2')" title="Título 2" aria-label="Título 2">H2</button>
+      <button class="tool-btn tb-btn tb-glyph" type="button" onclick="execCmd('formatBlock', 'h3')" title="Título 3" aria-label="Título 3">H3</button>
+      <button class="tool-btn tb-btn" type="button" onclick="execCmd('formatBlock', 'blockquote')" title="Citação" aria-label="Citação">❝</button>
+      <button class="tool-btn tb-btn" type="button" onclick="cycleAlignment()" title="Alinhar texto" aria-label="Alinhar texto">↔</button>
+      <button class="tool-btn tb-btn" type="button" onclick="cycleTextColor()" title="Cor do texto" aria-label="Cor do texto">🎨</button>
+      <button class="tool-btn tb-btn tb-glyph" type="button" onclick="execCmd('subscript');saveCurrentNote()" title="Subscrito" aria-label="Subscrito">x₂</button>
+      <button class="tool-btn tb-btn tb-glyph" type="button" onclick="execCmd('superscript');saveCurrentNote()" title="Sobrescrito" aria-label="Sobrescrito">x²</button>
+      <button class="tool-btn tb-btn" type="button" onclick="execCmd('removeFormat')" title="Limpar formatação" aria-label="Limpar formatação">🧹</button>
+      <button class="tool-btn tb-btn" type="button" onclick="openFindReplace()" title="Localizar e substituir nesta nota" aria-label="Localizar e substituir nesta nota">🔍</button>
+      <button class="tool-btn tb-btn" type="button" onclick="speakCurrentNote()" title="Ouvir a nota" aria-label="Ouvir a nota">🔊</button>
+      <button class="tool-btn tb-btn" type="button" onclick="dictateIntoNote()" title="Ditar por voz" aria-label="Ditar por voz">🎤</button>
+      <button class="tool-btn tb-btn" type="button" id="focus-mode-btn" onclick="toggleFocusMode()" title="Modo Foco (Ctrl+Shift+E)" aria-label="Modo Foco (Ctrl+Shift+E)">⛶</button>
+      <span class="toolbar-sep" aria-hidden="true"></span>
+      <button class="tool-btn tb-btn" type="button" id="reminder-btn" onclick="openReminderModal()" title="Lembrete desta nota" aria-label="Lembrete desta nota">⏰</button>
+      <button class="tool-btn tb-btn" type="button" id="note-protect-btn" onclick="toggleCurrentNoteProtection()" title="Pedir PIN ou biometria de novo para abrir esta nota" aria-label="Pedir PIN ou biometria de novo para abrir esta nota">🔐</button>
+      <button class="tool-btn tb-btn" type="button" onclick="duplicateCurrentNote()" title="Duplicar esta nota" aria-label="Duplicar esta nota">📋</button>
+      <button class="tool-btn tb-btn" type="button" onclick="copyPlainTextNote()" title="Copiar texto limpo da nota" aria-label="Copiar texto limpo da nota">📄</button>
+      <button class="tool-btn tb-btn" type="button" onclick="splitCurrentNote()" title="Dividir esta nota em notas novas pelos títulos H1/H2" aria-label="Dividir esta nota em notas novas pelos títulos H1/H2">✂️</button>
+      <button class="tool-btn tb-btn" type="button" onclick="reorderChecklist()" title="Mover tarefas concluídas para o fim" aria-label="Mover tarefas concluídas para o fim">☑</button>
+      <span class="toolbar-sep" aria-hidden="true"></span>
+      <button class="tool-btn tb-btn" type="button" onclick="openNoteOutline()" title="Índice dos títulos desta nota" aria-label="Índice dos títulos desta nota">📑</button>
+      <button class="tool-btn tb-btn" type="button" id="note-connections-btn" onclick="openNoteConnections()" title="Ligações [[Título]] e notas que apontam para esta" aria-label="Ligações [[Título]] e notas que apontam para esta">🔗</button>
+      <button class="tool-btn tb-btn" type="button" id="note-links-audit-btn" onclick="openNoteLinksAudit()" title="Conferir links repetidos, inseguros ou malformados" aria-label="Conferir links repetidos, inseguros ou malformados">🩺</button>
+      <button class="tool-btn tb-btn" type="button" onclick="openNoteHistory()" title="Versões anteriores desta nota neste aparelho" aria-label="Versões anteriores desta nota neste aparelho">🕘</button>
+      <button class="tool-btn tb-btn" type="button" onclick="openPresentation()" title="Apresentar a nota por seções (títulos H1/H2)" aria-label="Apresentar a nota por seções (títulos H1/H2)">🖥️</button>
+      <button class="tool-btn tb-btn" type="button" onclick="openPomodoro()" title="Temporizador de foco ligado a esta nota" aria-label="Temporizador de foco ligado a esta nota">🍅</button>
+      <span class="toolbar-sep" aria-hidden="true"></span>
+      <button class="tool-btn tb-btn" type="button" onclick="exportCurrentNoteMarkdown()" title="Baixar nota como Markdown (.md)" aria-label="Baixar nota como Markdown (.md)">⬇️</button>
+      <button class="tool-btn tb-btn" type="button" onclick="exportCurrentNoteHtml()" title="Baixar nota como página HTML que abre offline" aria-label="Baixar nota como página HTML que abre offline">🌐</button>
+      <button class="tool-btn tb-btn" type="button" onclick="window.print()" title="Imprimir ou Salvar como PDF" aria-label="Imprimir ou Salvar como PDF">🖨️</button>
+      <span class="toolbar-sep" aria-hidden="true"></span>
+      <span class="sync-pill" id="sync-status" title="● Google não conectado">● Google não conectado</span>
+      <button class="tool-btn tb-btn" type="button" onclick="forceSyncNow()" title="Sincronizar agora com a nuvem" aria-label="Sincronizar agora com a nuvem">🔄</button>
+      <button class="tool-btn tb-btn" type="button" id="quick-lock-btn" onclick="lockNow('Bloqueado manualmente. Digite seu PIN para voltar.')" title="Bloquear agora" aria-label="Bloquear agora">🔒</button>
+      <span class="toolbar-sep" aria-hidden="true"></span>
+      <button class="tool-btn tb-btn" type="button" id="restore-note-btn" style="display:none;" onclick="restoreCurrentNote()" title="Restaurar nota da lixeira" aria-label="Restaurar nota da lixeira">♻️</button>
+      <button class="tool-btn tb-btn tb-danger" type="button" id="delete-note-btn" onclick="deleteCurrentNote()" title="Mover para lixeira" aria-label="Mover para lixeira">🗑️</button>
       <input type="file" id="drive-file-input" style="display:none;" multiple onchange="handleDriveFileSelect(event)">
       <input type="file" id="image-file-input" accept="image/*" style="display:none;" onchange="handleImageInsert(event)">
       </div>
@@ -4487,9 +4496,10 @@ body.theme-100 {
       return Boolean(noteEditing && note && !note.trashed && !isNoteLocked(note));
     }
     // Aplica leitura/edição na tela: em leitura, corpo, título, dados da
-    // nota, formatação e anexos travam; voltar, Foco, Ouvir e o menu
-    // ··· Mais (com as ações da nota) continuam funcionando sem
-    // destravar a edição. Inserir/formatação dentro do Mais travam.
+    // nota, formatação e anexos travam; voltar, Foco, Ouvir e as
+    // ações da nota (agora íconezinhos na própria fileira, sem menu
+    // vertical) continuam funcionando sem destravar a edição.
+    // Inserir/formatação da fileira travam.
     function applyNoteEditMode() {
       const note = notes.find(n => n.id === currentNoteId);
       const editing = canEditCurrentNote();
@@ -4520,7 +4530,7 @@ body.theme-100 {
           'exportCurrentNoteMarkdown()','exportCurrentNoteHtml()','window.print()','forceSyncNow()',
           'lockNow(','restoreCurrentNote()','deleteCurrentNote()','toggleFocusMode()','speakCurrentNote()']
           .some(fn => onclick.includes(fn));
-        const allowed = el.classList.contains('tb-more') || noteAction;
+        const allowed = noteAction;
         el.disabled = !editing && !allowed;
       });
       document.querySelectorAll('#attachments-grid .att-remove-btn').forEach(b => { b.disabled = !editing; });
@@ -4603,7 +4613,8 @@ body.theme-100 {
       document.getElementById('attachments-section').style.display = 'none';
       document.getElementById('trash-banner').style.display = 'none';
       document.getElementById('restore-note-btn').style.display = 'none';
-      document.getElementById('delete-note-btn').textContent = '🗑️ Lixeira';
+      const delBtnClear = document.getElementById('delete-note-btn');
+      delBtnClear.textContent = '🗑️'; delBtnClear.title = 'Mover para lixeira'; delBtnClear.setAttribute('aria-label', 'Mover para lixeira');
       updateReminderButton();
       updateNoteProtectButton();
       updateStats('');
@@ -4926,10 +4937,11 @@ body.theme-100 {
 
       const isTrashed = Boolean(note.trashed);
       document.getElementById('trash-banner').style.display = isTrashed ? 'flex' : 'none';
-      document.getElementById('restore-note-btn').style.display = isTrashed ? 'inline-flex' : 'none';
+      document.getElementById('restore-note-btn').style.display = isTrashed ? 'grid' : 'none';
       const delBtn = document.getElementById('delete-note-btn');
-      delBtn.textContent = isTrashed ? '❌ Excluir de vez' : '🗑️ Lixeira';
+      delBtn.textContent = isTrashed ? '❌' : '🗑️';
       delBtn.title = isTrashed ? 'Excluir definitivamente' : 'Mover para a Lixeira';
+      delBtn.setAttribute('aria-label', delBtn.title);
 
       const setVal=(id,v)=>{const e=document.getElementById(id); if(e) e.value=v||'';};
       setVal('note-priority',note.priority||''); setVal('note-status',note.status||'todo'); setVal('note-due',note.dueDate||'');
@@ -5772,7 +5784,7 @@ body.theme-100 {
       const isFocus = !document.body.classList.contains('focus-mode');
       document.body.classList.toggle('focus-mode', isFocus);
       const btn = document.getElementById('focus-mode-btn');
-      if (btn) btn.textContent = isFocus ? '🗗 Sair Foco' : '⛶ Foco';
+      if (btn) { btn.textContent = isFocus ? '🗗' : '⛶'; btn.title = isFocus ? 'Sair do Modo Foco (Ctrl+Shift+E)' : 'Modo Foco (Ctrl+Shift+E)'; btn.setAttribute('aria-label', btn.title); btn.classList.toggle('tb-active', isFocus); }
     }
 
     function togglePin(event, id) {
@@ -6649,10 +6661,14 @@ body.theme-100 {
       const btn = document.getElementById('note-protect-btn');
       if (!btn) return;
       const note = notes.find(n => n.id === currentNoteId);
-      btn.textContent = note && note.protected ? '🔓 Tirar proteção' : '🔐 Proteger nota';
-      btn.title = note && isNotebookProtected(note.notebook || 'Pessoal')
-        ? 'Este caderno já está protegido. A proteção da nota é uma trava a mais.'
-        : 'Pedir PIN ou biometria de novo para abrir esta nota';
+      btn.textContent = note && note.protected ? '🔓' : '🔐';
+      btn.classList.toggle('tb-active', Boolean(note && note.protected));
+      btn.title = note && note.protected
+        ? 'Tirar a proteção desta nota'
+        : (note && isNotebookProtected(note.notebook || 'Pessoal')
+          ? 'Este caderno já está protegido. A proteção da nota é uma trava a mais.'
+          : 'Pedir PIN ou biometria de novo para abrir esta nota');
+      btn.setAttribute('aria-label', btn.title);
     }
     function openProtectedPinModal(action, description) {
       pendingProtectedAction = action;
@@ -8258,7 +8274,7 @@ body.theme-100 {
       document.body.classList.remove('mobile-editing');
       document.body.classList.remove('focus-mode');
       const focusBtn = document.getElementById('focus-mode-btn');
-      if (focusBtn) focusBtn.textContent = '⛶ Foco';
+      if (focusBtn) { focusBtn.textContent = '⛶'; focusBtn.title = 'Modo Foco (Ctrl+Shift+E)'; focusBtn.setAttribute('aria-label', focusBtn.title); focusBtn.classList.remove('tb-active'); }
       if (inactivityTimerId) { clearTimeout(inactivityTimerId); inactivityTimerId = null; }
       closeMediaViewer();
       const currentProtected = notes.find(n => n.id === currentNoteId);
@@ -8506,8 +8522,10 @@ body.theme-100 {
       if (!btn) return;
       const note = notes.find(n => n.id === currentNoteId);
       const r = note ? activeReminder(note) : null;
-      btn.textContent = r ? '⏰ ' + reminderDueAt(r).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '⏰ Lembrete';
+      btn.textContent = '⏰';
+      btn.classList.toggle('tb-active', Boolean(r));
       btn.title = r ? 'Lembrete ativo para ' + formatReminderWhen(reminderDueAt(r)) + '. Toque para mudar.' : 'Criar lembrete desta nota';
+      btn.setAttribute('aria-label', btn.title);
     }
     function pushReminderHistory(reminder, type, detail) {
       if (!Array.isArray(reminder.history)) reminder.history = [];
@@ -9157,7 +9175,7 @@ body.theme-100 {
     function setSyncStatus(text) {
       syncStateText = text;
       const pill = document.getElementById('sync-status');
-      if (pill) pill.textContent = text;
+      if (pill) { pill.textContent = text; pill.title = text; }
       const side = document.getElementById('account-sync-status');
       if (side) side.textContent = text;
       const modal = document.getElementById('cloud-sync-status');
@@ -9588,7 +9606,7 @@ body.theme-100 {
     function speakCurrentNote(){const n=notes.find(x=>x.id===currentNoteId);if(!n||isNoteLocked(n))return;if(!('speechSynthesis' in window)){alert('Este navegador não tem leitura em voz alta.');return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((n.title||'')+'. '+plainText(n.content));u.lang='pt-BR';speechSynthesis.speak(u);}
     function dictateIntoNote(){if(!canEditCurrentNote())return;const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('Ditado por voz não está disponível neste navegador.');return;}const rec=new SR();rec.lang='pt-BR';rec.interimResults=false;rec.onresult=e=>{const t=e.results[0][0].transcript;insertHtmlAtCursor(escapeHtml(t)+' ');};rec.onerror=()=>alert('Não consegui ouvir agora. Confira a permissão do microfone.');rec.start();alert('🎤 Ouvindo… fale agora.');}
     let audioRecorder=null,audioChunks=[];
-    async function toggleAudioRecording(){const btn=document.getElementById('record-audio-btn');if(audioRecorder&&audioRecorder.state==='recording'){audioRecorder.stop();return;}if(!canEditCurrentNote())return;if(!navigator.mediaDevices||!window.MediaRecorder){alert('Gravação de áudio não está disponível neste navegador.');return;}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});audioChunks=[];audioRecorder=new MediaRecorder(stream);audioRecorder.ondataavailable=e=>audioChunks.push(e.data);audioRecorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());if(btn)btn.textContent='🎙️ Gravar';const blob=new Blob(audioChunks,{type:audioRecorder.mimeType||'audio/webm'});const file=new File([blob],'gravacao-'+Date.now()+'.webm',{type:blob.type});await handleDriveFileSelect({target:{files:[file],value:''}});};audioRecorder.start();if(btn)btn.textContent='⏹ Parar';alert('🎙️ Gravando… toque em Parar para guardar na nota.');}catch{alert('Não consegui acessar o microfone. Confira a permissão.');}}
+    async function toggleAudioRecording(){const btn=document.getElementById('record-audio-btn');if(audioRecorder&&audioRecorder.state==='recording'){audioRecorder.stop();return;}if(!canEditCurrentNote())return;if(!navigator.mediaDevices||!window.MediaRecorder){alert('Gravação de áudio não está disponível neste navegador.');return;}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});audioChunks=[];audioRecorder=new MediaRecorder(stream);audioRecorder.ondataavailable=e=>audioChunks.push(e.data);audioRecorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());if(btn)btn.textContent='🎙️';btn.title='Gravar áudio na nota';btn.setAttribute('aria-label',btn.title);btn.classList.remove('tb-active');const blob=new Blob(audioChunks,{type:audioRecorder.mimeType||'audio/webm'});const file=new File([blob],'gravacao-'+Date.now()+'.webm',{type:blob.type});await handleDriveFileSelect({target:{files:[file],value:''}});};audioRecorder.start();if(btn)btn.textContent='⏹';btn.title='Parar a gravação e guardar na nota';btn.setAttribute('aria-label',btn.title);btn.classList.add('tb-active');alert('🎙️ Gravando… toque em Parar para guardar na nota.');}catch{alert('Não consegui acessar o microfone. Confira a permissão.');}}
     function openDrawing(){if(!canEditCurrentNote())return;openExtraModal('✏️ Desenhar à mão','Desenhe com o dedo ou mouse e insira como imagem na nota.',`<canvas id="draw-canvas" class="draw-canvas" width="900" height="420"></canvas><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center"><input type="color" id="draw-color" value="#1e7e4e" title="Cor do desenho"><select id="draw-width"><option value="2">Fino</option><option value="4" selected>Médio</option><option value="9">Grosso</option></select><button class="btn btn-light" onclick="toggleEraser()" id="draw-eraser">Borracha</button><button class="btn btn-light" onclick="undoDrawing()">Desfazer</button><button class="btn btn-light" onclick="clearDrawing()">Limpar</button><button class="btn" onclick="insertDrawing()">Inserir na nota</button></div>`);
       const c=document.getElementById('draw-canvas'),ctx=c.getContext('2d');ctx.lineWidth=4;ctx.lineCap='round';ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--primary')||'#1e7e4e';let down=false;
       const pos=e=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height};};
