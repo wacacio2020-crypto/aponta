@@ -1,0 +1,5 @@
+{
+  "name": "Aponta",
+  "description": "Notas, Cadernos e Mídias — PWA de notas com cadernos, lembretes, anexos, sincronização Firebase e backup no Google Drive.",
+  "requestFramePermissions": []
+}
