@@ -9174,7 +9174,7 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
         return false;
       }
       try {
-        if (!firebase.apps.length) firebase.initializeApp(config);
+        if (!firebase.apps.some(app => app.name === '[DEFAULT]')) firebase.initializeApp(config);
         db = firebase.firestore();
         auth = firebase.auth();
         firebaseLoadError = '';
@@ -9623,7 +9623,7 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
     function saveCloudConfig() {
       const val = document.getElementById('firebase-config-input').value.trim();
       if (!val) {
-        const hadApps = window.firebase && firebase.apps.length;
+        const hadApps = window.firebase && firebase.apps.some(app => app.name === '[DEFAULT]');
         localStorage.removeItem('aponta_firebase');
         document.getElementById('firebase-config-input').value = JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2);
         alert('Voltou para a configuração embutida do projeto aponta-c3e73.');
@@ -9635,7 +9635,7 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
         alert('Não achei apiKey, authDomain e projectId no que você colou. Cole a configuração inteira do Firebase, do jeito que o console mostra.');
         return;
       }
-      const hadApps = window.firebase && firebase.apps.length;
+      const hadApps = window.firebase && firebase.apps.some(app => app.name === '[DEFAULT]');
       localStorage.setItem('aponta_firebase', JSON.stringify(config));
       document.getElementById('firebase-config-input').value = JSON.stringify(config, null, 2);
       if (hadApps) alert('Configuração salva. Recarregue a página para usar o projeto novo.');
