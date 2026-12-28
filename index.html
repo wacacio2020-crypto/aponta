@@ -4389,9 +4389,9 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
   </div>
 
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <script>
     const DEFAULT_NOTEBOOKS = ['Pessoal', 'Trabalho', 'Ideias', 'Mídias & Docs'];
@@ -9154,23 +9154,68 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
       } catch {}
       return { ...DEFAULT_FIREBASE_CONFIG };
     }
+    let firebaseLoadError = '';
+    const FIREBASE_SCRIPTS = [
+      { nome: 'firebase-app-compat.js', url: 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js', pronto: () => !!(window.firebase && firebase.initializeApp) },
+      { nome: 'firebase-auth-compat.js', url: 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js', pronto: () => !!(window.firebase && firebase.auth) },
+      { nome: 'firebase-firestore-compat.js', url: 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js', pronto: () => !!(window.firebase && firebase.firestore) }
+    ];
     function ensureFirebase() {
       const config = firebaseConfig();
-      if (!config || !config.apiKey || !config.authDomain || !config.projectId) return false;
-      if (!window.firebase || !firebase.initializeApp || !firebase.auth || !firebase.firestore) return false;
+      if (!config || !config.apiKey || !config.authDomain || !config.projectId) {
+        firebaseLoadError = 'a configuração do Firebase está incompleta';
+        console.error('Firebase: ' + firebaseLoadError);
+        return false;
+      }
+      const faltando = FIREBASE_SCRIPTS.filter(item => !item.pronto()).map(item => item.nome);
+      if (faltando.length) {
+        firebaseLoadError = 'o arquivo ' + faltando.join(', ') + ' não carregou';
+        console.error('Firebase: ' + firebaseLoadError);
+        return false;
+      }
       try {
         if (!firebase.apps.length) firebase.initializeApp(config);
         db = firebase.firestore();
         auth = firebase.auth();
+        firebaseLoadError = '';
         return true;
-      } catch {
+      } catch (err) {
         db = null;
         auth = null;
+        firebaseLoadError = 'a inicialização falhou' + (err && (err.code || err.message) ? ' (' + (err.code || err.message) + ')' : '');
+        console.error('Firebase: ' + firebaseLoadError, err);
         return false;
       }
     }
+    function loadFirebaseScript(item, tentativa) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        const timer = setTimeout(() => { script.remove(); reject(new Error('tempo esgotado')); }, 10000);
+        script.src = item.url + '?tentativa=' + tentativa;
+        script.onload = () => { clearTimeout(timer); item.pronto() ? resolve() : reject(new Error('carregou, mas não iniciou')); };
+        script.onerror = () => { clearTimeout(timer); script.remove(); reject(new Error('o navegador não conseguiu baixar')); };
+        document.head.appendChild(script);
+      });
+    }
+    async function ensureFirebaseAsync() {
+      if (ensureFirebase()) return true;
+      for (let tentativa = 1; tentativa <= 3; tentativa++) {
+        for (const item of FIREBASE_SCRIPTS) {
+          if (item.pronto()) continue;
+          try { await loadFirebaseScript(item, tentativa); }
+          catch (err) {
+            firebaseLoadError = 'o arquivo ' + item.nome + ' não carregou (' + err.message + ')';
+            console.error('Firebase: tentativa ' + tentativa + ' — ' + firebaseLoadError);
+          }
+        }
+        if (ensureFirebase()) return true;
+        if (tentativa < 3) await new Promise(resolve => setTimeout(resolve, tentativa * 1000));
+      }
+      return false;
+    }
     function firebaseUnavailableMessage() {
-      return 'Não consegui carregar o Firebase agora. Confira a internet e tente de novo. Suas notas continuam neste aparelho.';
+      return 'Não consegui carregar o Firebase agora' + (firebaseLoadError ? ': ' + firebaseLoadError : '') +
+        '. Confira a internet e tente de novo. Suas notas continuam neste aparelho.';
     }
     function setSyncStatus(text) {
       syncStateText = text;
@@ -9278,8 +9323,15 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
         alert('Não foi possível concluir a conexão com o Google. Confira a internet e toque em conectar para tentar de novo. Suas notas continuam neste aparelho.');
       });
     }
-    function initCloud() {
-      if (!ensureFirebase()) { updateCloudStatus(); return; }
+    async function initCloud() {
+      if (!ensureFirebase()) {
+        setSyncStatus('⏳ Carregando o Firebase…');
+        if (!await ensureFirebaseAsync()) {
+          updateCloudStatus();
+          setSyncStatus('⚠️ Firebase não carregou — ' + (firebaseLoadError || 'confira a internet'));
+          return;
+        }
+      }
       handleGoogleRedirectReturn();
       if (authListenerReady) { updateCloudStatus(); return; }
       authListenerReady = true;
@@ -9432,9 +9484,12 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
     }
     async function connectGoogle() {
       if (!ensureFirebase()) {
-        setSyncStatus('⚠️ Firebase não carregou — confira a internet');
-        alert(firebaseUnavailableMessage());
-        return;
+        setSyncStatus('⏳ Carregando o Firebase…');
+        if (!await ensureFirebaseAsync()) {
+          setSyncStatus('⚠️ Firebase não carregou — ' + (firebaseLoadError || 'confira a internet'));
+          alert(firebaseUnavailableMessage());
+          return;
+        }
       }
       try {
         /* Janelinha direto no clique: nada de await antes daqui, para o
@@ -9488,7 +9543,7 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
       alert('Google desconectado. Suas notas continuam neste aparelho.');
     }
     async function forgotPin() {
-      if (!ensureFirebase()) {
+      if (!ensureFirebase() && !await ensureFirebaseAsync()) {
         lockMessage(firebaseUnavailableMessage());
         return;
       }
