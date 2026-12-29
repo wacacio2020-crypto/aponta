@@ -9567,11 +9567,31 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
       }
     }
     function saveLocalNotes() {
-      try { localStorage.setItem('aponta_notes', JSON.stringify(notes)); return true; }
+      try { localStorage.setItem('aponta_notes', JSON.stringify(notes)); hideSpaceBanner(); return true; }
       catch {
-        alert('⚠️ O espaço deste aparelho encheu ao guardar as notas. Anexo grande precisa ir para o Drive; apague anexos antigos ou faça backup e limpe notas que não usa.');
+        showSpaceBanner();
         return false;
       }
+    }
+    // Aviso de espaço cheio, com ✕ à esquerda. Fechado, só volta após uma gravação dar certo ou ao reabrir.
+    var spaceBannerClosed = false;
+    function showSpaceBanner() {
+      if (spaceBannerClosed || document.getElementById('space-banner')) return;
+      const box = document.createElement('div');
+      box.id = 'space-banner';
+      box.setAttribute('role', 'alert');
+      box.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:2147483000;width:min(520px,92vw);box-sizing:border-box;padding:14px 16px 14px 46px;background:#fdecea;color:#8a1c12;border:1px solid #c0392b;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35);font:14px/1.45 system-ui,sans-serif;text-align:left';
+      box.innerHTML = '<button type="button" data-close aria-label="Fechar aviso" title="Fechar" style="position:absolute;left:8px;top:8px;border:0;background:transparent;color:inherit;font-size:20px;line-height:1;cursor:pointer;padding:4px 8px">✕</button>' +
+        '<div>⚠️ O espaço deste aparelho encheu: as últimas alterações <b>não foram salvas aqui</b>. Faça um backup e apague anexos ou notas que não usa.</div>' +
+        '<button type="button" data-backup style="margin-top:8px;border:0;border-radius:8px;background:#1e9b52;color:#fff;font-weight:700;padding:8px 12px;cursor:pointer">Fazer backup agora</button>';
+      box.querySelector('[data-close]').onclick = () => { spaceBannerClosed = true; box.remove(); };
+      box.querySelector('[data-backup]').onclick = () => exportBackup();
+      document.body.appendChild(box);
+    }
+    function hideSpaceBanner() {
+      spaceBannerClosed = false;
+      const box = document.getElementById('space-banner');
+      if (box) box.remove();
     }
     function noteCloudSize(note) {
       try { return new Blob([JSON.stringify(note)]).size; } catch { return JSON.stringify(note).length; }
