@@ -3823,6 +3823,7 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
       <button class="btn btn-ghost" onclick="openModal('drive-modal')" title="Google Drive para anexos grandes e backup">📁 Drive</button>
       <button class="btn btn-ghost" onclick="openModal('security-modal')" title="PIN, Biometria e Inatividade">🔐 Cofre</button>
       <button class="btn btn-ghost" onclick="exportBackup()" title="Baixar backup JSON">💾 Backup</button>
+      <button class="btn btn-ghost full-span" onclick="apagarCopiaAntigaAponta()" title="Depois de conferir as notas na gaveta maior">🧹 Apagar cópia antiga e liberar espaço</button>
       <button class="btn btn-ghost full-span" id="btn-ponte" onclick="openPontePanel()" title="Editar uma nota num caderno e mudar nos outros">🌉 Ponte entre cadernos</button>
       
       <button class="btn btn-ghost full-span" onclick="document.getElementById('import-file').click()" title="Restaurar backup JSON">📥 Importar Backup</button>
@@ -4393,11 +4394,13 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
-  <script>
+  <!-- Gaveta maior: o script do app só roda depois que store.js abre o
+       IndexedDB e copia as notas do localStorage (cópia antiga fica). -->
+  <script type="text/aponta-boot">
     const DEFAULT_NOTEBOOKS = ['Pessoal', 'Trabalho', 'Ideias', 'Mídias & Docs'];
 
-    let notebooks = JSON.parse(localStorage.getItem('aponta_notebooks')) || [...DEFAULT_NOTEBOOKS];
-    let notes = JSON.parse(localStorage.getItem('aponta_notes')) || [
+    let notebooks = JSON.parse(ApontaStore.get('aponta_notebooks')) || [...DEFAULT_NOTEBOOKS];
+    let notes = JSON.parse(ApontaStore.get('aponta_notes')) || [
       {
         id: '1',
         title: 'Bem-vindo ao Aponta!',
@@ -4658,7 +4661,7 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
     }
 
     function saveNotebooksMetadata() {
-      localStorage.setItem('aponta_notebooks', JSON.stringify(notebooks));
+      ApontaStore.set('aponta_notebooks', JSON.stringify(notebooks));
       if (db && cloudUser) {
         db.collection('users').doc(cloudUser.uid).collection('meta').doc('app')
           .set({ notebooks }, { merge: true })
@@ -6966,18 +6969,18 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
       snapshotTimers[note.id] = setTimeout(() => {
         try {
           const key = 'aponta_history_' + note.id;
-          const history = JSON.parse(localStorage.getItem(key) || '[]');
+          const history = JSON.parse(ApontaStore.get(key) || '[]');
           const last = history[0];
           if (last && last.title === note.title && last.content === note.content) return;
           history.unshift({ savedAt: new Date().toISOString(), title: note.title || '', content: note.content || '' });
-          localStorage.setItem(key, JSON.stringify(history.slice(0, 15)));
+          ApontaStore.set(key, JSON.stringify(history.slice(0, 15)));
         } catch { /* histórico é só deste aparelho; se encher, não atrapalha a nota */ }
       }, 4000);
     }
     function openNoteHistory() {
       if (!currentNoteId) return;
       let history = [];
-      try { history = JSON.parse(localStorage.getItem('aponta_history_' + currentNoteId) || '[]'); } catch {}
+      try { history = JSON.parse(ApontaStore.get('aponta_history_' + currentNoteId) || '[]'); } catch {}
       openToolkitModal('🕘 Histórico da nota',
         history.length ? 'Versões guardadas neste aparelho. Toque para voltar a uma delas (a atual fica guardada também).' : 'Ainda não há versões guardadas desta nota neste aparelho.',
         history.map(snap => ({
@@ -8145,11 +8148,11 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
               content: sanitizeHtml(n.content || ''),
               attachments: sanitizeAttachments(n.attachments)
             }));
-            localStorage.setItem('aponta_notes', JSON.stringify(notes));
+            ApontaStore.set('aponta_notes', JSON.stringify(notes));
           }
           if (Array.isArray(data.notebooks)) {
             notebooks = Array.from(new Set([...DEFAULT_NOTEBOOKS, ...data.notebooks.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 80))]));
-            localStorage.setItem('aponta_notebooks', JSON.stringify(notebooks));
+            ApontaStore.set('aponta_notebooks', JSON.stringify(notebooks));
           }
           restoreBackupExtras(data);
           currentNoteId = notes.find(n => !n.trashed)?.id || notes[0]?.id || null;
@@ -9409,7 +9412,7 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
             const validRemote = remote.filter(x => typeof x === 'string' && x.trim());
             if (validRemote.length > 0) {
               notebooks = Array.from(new Set(['Pessoal', ...validRemote]));
-              localStorage.setItem('aponta_notebooks', JSON.stringify(notebooks));
+              ApontaStore.set('aponta_notebooks', JSON.stringify(notebooks));
               if (appUnlocked) renderNotebooks();
             }
           }
@@ -9602,11 +9605,21 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
       }
     }
     function saveLocalNotes() {
-      try { localStorage.setItem('aponta_notes', JSON.stringify(notes)); hideSpaceBanner(); return true; }
+      try { ApontaStore.set('aponta_notes', JSON.stringify(notes)); hideSpaceBanner(); return true; }
       catch {
         showSpaceBanner();
         return false;
       }
+    }
+    // Falha ao gravar na gaveta maior (IndexedDB) mostra o mesmo aviso.
+    window.__gavetaStoreError = function () { showSpaceBanner(); };
+    // Depois de conferir as notas na gaveta maior, a pessoa pode apagar a
+    // cópia antiga do localStorage e liberar o espaço dividido.
+    function apagarCopiaAntigaAponta() {
+      if (!window.ApontaStore || !ApontaStore.hasOldCopy()) { alert('Não há cópia antiga para apagar neste aparelho.'); return; }
+      if (!confirm('Suas notas já estão na gaveta maior. Apagar a cópia antiga deste aparelho e liberar espaço? Faça isso só depois de conferir que as notas estão todas aqui.')) return;
+      if (ApontaStore.removeOldCopy()) alert('Cópia antiga apagada e espaço liberado. Suas notas continuam na gaveta maior.');
+      else alert('Não consegui apagar a cópia antiga agora. Nada foi apagado.');
     }
     // Aviso de espaço cheio, com ✕ à esquerda. Fechado, só volta após uma gravação dar certo ou ao reabrir.
     var spaceBannerClosed = false;
@@ -11328,6 +11341,7 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
       });
     }
   </script>
+<script src="store.js?v=40"></script>
 
 <script>
 /* Barrinha horizontal SEMPRE visível embaixo da fileira de formatação:
