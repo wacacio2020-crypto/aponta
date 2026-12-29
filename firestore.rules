@@ -1,13 +1,16 @@
 rules_version = '2';
 
-// Aponta: só a conta do dono, com e-mail confirmado, e só dentro da
+// Aponta: só a conta do dono (impressão digital SHA-256, sem o e-mail
+// escrito), com e-mail confirmado, e só dentro da
 // própria pasta users/{uid}/... Nada de coleção geral sem login.
+// Não cole esta cópia no console do Firebase sem testar antes no
+// simulador de regras.
 service cloud.firestore {
   match /databases/{database}/documents {
     function dono(uid) {
       return request.auth != null
         && request.auth.uid == uid
-        && request.auth.token.email == 'wacacio2020@gmail.com'
+        && hashing.sha256(request.auth.token.email).toHexString().lower() == '9d2d3d5a3a5b9ad7aabaf3b2d273c81418dc28e3da4ee28fd26d75729b10903e'
         && request.auth.token.email_verified == true;
     }
     match /users/{uid}/{document=**} {
