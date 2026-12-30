@@ -1,9 +1,9 @@
-const CACHE_NAME = 'aponta-v40';
+const CACHE_NAME = 'aponta-v41';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
-  './store.js?v=40'
+  './store.js?v=41'
 ];
 
 self.addEventListener('install', (event) => {

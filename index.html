@@ -4068,6 +4068,26 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
     </div>
   </div>
 
+  <!-- Modal Excluir todas as notas: vai para a lixeira, não é definitivo -->
+  <div class="modal" id="delete-all-notes-modal" role="alertdialog" aria-labelledby="delete-all-notes-title" aria-describedby="delete-all-notes-summary">
+    <div class="modal-box">
+      <h3 id="delete-all-notes-title">🗑️ Excluir todas as notas</h3>
+      <p id="delete-all-notes-summary"></p>
+      <p style="margin-top:8px;">Elas vão para a <strong>Lixeira</strong> — <strong>não</strong> é exclusão definitiva. Dá para restaurar depois; excluir de vez é só esvaziando a Lixeira.</p>
+      <p style="margin-top:8px;">🌉 Se a <strong>ponte entre cadernos</strong> estiver ligada neste aparelho, a ida para a lixeira pode se espalhar para os outros cadernos ligados a ela.</p>
+      <p style="margin-top:8px;">🔐 Notas protegidas e ainda bloqueadas (PIN/biometria) <strong>não</strong> serão excluídas. Desbloqueie-as antes se quiser incluí-las.</p>
+      <div class="modal-actions" style="justify-content:flex-start;">
+        <button class="btn btn-light" type="button" onclick="exportBackup()">💾 Fazer backup antes</button>
+      </div>
+      <label for="delete-all-notes-input">Para confirmar, digite EXCLUIR:</label>
+      <input type="text" id="delete-all-notes-input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="EXCLUIR" oninput="updateDeleteAllNotesConfirm()" onkeydown="if(event.key==='Enter') confirmDeleteAllNotes()">
+      <div class="modal-actions">
+        <button class="btn btn-light" type="button" onclick="closeModal('delete-all-notes-modal')">Cancelar</button>
+        <button class="btn btn-danger-soft" type="button" id="delete-all-notes-confirm-btn" disabled onclick="confirmDeleteAllNotes()">Excluir todas as notas</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal" id="notebook-modal">
     <div class="modal-box">
       <h3>📁 Novo Caderno</h3>
@@ -5124,6 +5144,77 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
       clearEditorUI();
     }
 
+    /* Excluir todas as notas: mesmo caminho da exclusão de uma nota e da
+       seleção em lote — marca trashed e persiste (nuvem/ponte recebem a
+       ida para a lixeira, nunca um apagamento direto do armazenamento).
+       Notas protegidas ainda bloqueadas ficam; já na lixeira não são
+       tocadas (definitivo continua sendo só o Esvaziar Lixeira). */
+    function deleteAllNotesCounts() {
+      const active = notes.filter(n => !n.trashed);
+      const locked = active.filter(n => isNoteLocked(n));
+      return {
+        active: active.length,
+        locked: locked.length,
+        deletable: active.length - locked.length,
+        trashed: notes.filter(n => n.trashed).length
+      };
+    }
+
+    function openDeleteAllNotes() {
+      const c = deleteAllNotesCounts();
+      if (!c.active) {
+        alert('Não há notas fora da lixeira para excluir.');
+        return;
+      }
+      if (!c.deletable) {
+        alert('Só restam ' + c.locked + ' nota(s) protegida(s) e bloqueada(s). Desbloqueie-as antes para poder excluí-las.');
+        return;
+      }
+      document.getElementById('delete-all-notes-summary').textContent =
+        c.deletable + ' nota(s) serão movidas para a Lixeira' +
+        (c.locked ? '; ' + c.locked + ' nota(s) protegida(s) e bloqueada(s) ficarão onde estão' : '') +
+        (c.trashed ? '; ' + c.trashed + ' nota(s) já na Lixeira não serão tocadas' : '') + '.';
+      const input = document.getElementById('delete-all-notes-input');
+      input.value = '';
+      updateDeleteAllNotesConfirm();
+      openModal('delete-all-notes-modal');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function updateDeleteAllNotesConfirm() {
+      const input = document.getElementById('delete-all-notes-input');
+      const btn = document.getElementById('delete-all-notes-confirm-btn');
+      if (input && btn) btn.disabled = input.value.trim() !== 'EXCLUIR';
+    }
+
+    function confirmDeleteAllNotes() {
+      const input = document.getElementById('delete-all-notes-input');
+      if (!input || input.value.trim() !== 'EXCLUIR') return;
+      const now = new Date().toISOString();
+      const targets = notes.filter(n => !n.trashed && !isNoteLocked(n));
+      const lockedLeft = notes.filter(n => !n.trashed && isNoteLocked(n)).length;
+      targets.forEach(note => {
+        note.trashed = true;
+        note.trashedAt = now;
+        note.updatedAt = now;
+        persistNote(note);
+      });
+      if (typeof batchSelected !== 'undefined') batchSelected.clear();
+      closeModal('delete-all-notes-modal');
+      const nextVisible = notes.find(n => !n.trashed);
+      currentNoteId = nextVisible ? nextVisible.id : null;
+      renderNotebooks();
+      renderTagsCloud();
+      renderNotesList();
+      updateCounts();
+      if (currentNoteId) loadNote(currentNoteId);
+      else clearEditorUI();
+      if (typeof ponteScheduleSync === 'function') ponteScheduleSync('excluir-todas');
+      alert('🗑️ ' + targets.length + ' nota(s) movida(s) para a Lixeira.' +
+        (lockedLeft ? ' ' + lockedLeft + ' nota(s) protegida(s) e bloqueada(s) ficaram.' : '') +
+        ' Para apagar de vez, esvazie a Lixeira.');
+    }
+
     function renderNotesList() {
       const listEl = document.getElementById('notes-list');
       const subActionsEl = document.getElementById('panel-sub-actions');
@@ -5134,7 +5225,7 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
       // Ações contextuais na barra da lista
       const emptyCount = notes.filter(n => !n.trashed && !isNoteLocked(n) && isNoteEmpty(n)).length;
       const trashCount = notes.filter(n => n.trashed).length;
-      subActionsEl.innerHTML = `<button class="mini-pill-btn" onclick="toggleBatchMode()">${batchMode?'✕ Sair da seleção':'☑ Selecionar'}</button><button class="mini-pill-btn" onclick="openSavedSearches()">🔖 Buscas salvas</button><button class="mini-pill-btn" onclick="cycleListView()">▦ Exibição</button>` + (batchMode?`<span class="mini-pill-btn">${batchSelected.size} selecionada(s)</span><button class="mini-pill-btn" onclick="batchAction('star')">⭐ Favoritar</button><button class="mini-pill-btn" onclick="batchAction('archive')">📦 Arquivar</button><button class="mini-pill-btn" onclick="batchAction('move')">📂 Mover</button><button class="mini-pill-btn" onclick="batchAction('merge')">🧩 Juntar</button><button class="mini-pill-btn" onclick="batchAction('zip')">⬇ ZIP</button><button class="mini-pill-btn danger" onclick="batchAction('trash')">🗑️ Excluir</button>`:'');
+      subActionsEl.innerHTML = `<button class="mini-pill-btn" onclick="toggleBatchMode()">${batchMode?'✕ Sair da seleção':'☑ Selecionar'}</button><button class="mini-pill-btn" onclick="openSavedSearches()">🔖 Buscas salvas</button><button class="mini-pill-btn" onclick="cycleListView()">▦ Exibição</button><button class="mini-pill-btn danger" id="delete-all-notes-btn" onclick="openDeleteAllNotes()" title="Mover todas as notas para a lixeira (com confirmação)">Excluir todas as notas</button>` + (batchMode?`<span class="mini-pill-btn">${batchSelected.size} selecionada(s)</span><button class="mini-pill-btn" onclick="batchAction('star')">⭐ Favoritar</button><button class="mini-pill-btn" onclick="batchAction('archive')">📦 Arquivar</button><button class="mini-pill-btn" onclick="batchAction('move')">📂 Mover</button><button class="mini-pill-btn" onclick="batchAction('merge')">🧩 Juntar</button><button class="mini-pill-btn" onclick="batchAction('zip')">⬇ ZIP</button><button class="mini-pill-btn danger" onclick="batchAction('trash')">🗑️ Excluir</button>`:'');
       if (filterMode === 'trash' && trashCount > 0) {
         subActionsEl.innerHTML += `<button class="mini-pill-btn danger" onclick="emptyTrash()">🔥 Esvaziar Lixeira (${trashCount})</button>`;
       } else if (filterMode !== 'trash' && emptyCount > 0) {
@@ -11341,7 +11432,7 @@ body.simple-mode .toolbar-scroll .sync-pill{display:none!important}
       });
     }
   </script>
-<script src="store.js?v=40"></script>
+<script src="store.js?v=41"></script>
 
 <script>
 /* Barrinha horizontal SEMPRE visível embaixo da fileira de formatação:
